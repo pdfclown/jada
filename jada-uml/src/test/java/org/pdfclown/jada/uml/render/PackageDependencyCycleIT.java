@@ -53,6 +53,7 @@ import org.pdfclown.jada.uml.render._2.CyclicDependencyClass;
  * @author Sjoerd Talsma (original implementation)
  * @author Stefano Chizzolini (adaptation and redesign for Jada)
  */
+@SuppressWarnings("ClassEscapesDefinedScope")
 public class PackageDependencyCycleIT extends BaseIT {
   /**
    * @implNote Method intentionally causing a cyclic package dependency.
@@ -75,7 +76,6 @@ public class PackageDependencyCycleIT extends BaseIT {
         .packageName(myPackage)
         .packageName(cyclicPackage));
 
-    //noinspection DataFlowIssue
     assertThat(result.err, containsString(myPackage + " > " + cyclicPackage + " > " + myPackage));
   }
 }

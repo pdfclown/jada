@@ -37,6 +37,7 @@ package org.pdfclown.jada.uml.render;
 
 import static java.util.Objects.requireNonNull;
 import static org.apache.commons.lang3.StringUtils.uncapitalize;
+import static org.pdfclown.common.util.Conditions.requireNotBlank;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -106,11 +107,6 @@ class UmlPostProcessors {
       return propertiesByName.values();
     }
 
-    private static boolean isBooleanGetterMethod(Method method) {
-      return isBooleanType(method.getType()) && method.getName().startsWith("is")
-          && parameterCount(method) == 0;
-    }
-
     /**
      * Determines whether the type is boolean (either primitive {@code boolean} or {@link Boolean}
      * wrapper).
@@ -121,15 +117,6 @@ class UmlPostProcessors {
 
       var qName = type.getQualifiedName();
       return "boolean".equals(qName) || "java.lang.Boolean".equals(qName);
-    }
-
-    private static boolean isGetterMethod(Method method) {
-      return method.getType() != null && method.getName().startsWith("get")
-          && parameterCount(method) == 0;
-    }
-
-    private static boolean isSetterMethod(Method method) {
-      return method.getName().startsWith("set") && parameterCount(method) == 1;
     }
 
     /**
@@ -160,12 +147,25 @@ class UmlPostProcessors {
       } else if (member instanceof Method method) {
         // SourceName: propertyNameOfAccessor(Method)
         if (!method.isStatic()) {
-          if (isGetterMethod(method) || isSetterMethod(method)) {
+          String prefix = null;
+          // Getter?
+          if (method.getType() != null && parameterCount(method) == 0) {
+            // Generic getter?
+            if (method.getName().startsWith("get")) {
+              prefix = "get";
+            }
+            // Boolean getter?
+            else if (isBooleanType(method.getType()) && method.getName().startsWith("is")) {
+              prefix = "is";
+            }
+          }
+          // Setter?
+          else if (method.getName().startsWith("set") && parameterCount(method) == 1) {
+            prefix = "set";
+          }
+          if (prefix != null && !prefix.equals(method.getName())) {
             ret = Optional.of(uncapitalize(
-                method.getName().substring(3) /* Removes "get"/"set" prefix */));
-          } else if (isBooleanGetterMethod(method)) {
-            ret = Optional.of(uncapitalize(
-                method.getName().substring(2) /* Removes "is" prefix */));
+                method.getName().substring(prefix.length())));
           }
         }
       }
@@ -179,7 +179,7 @@ class UmlPostProcessors {
     private @Nullable Method setter;
 
     private Property(String name) {
-      this.name = name;
+      this.name = requireNotBlank(name, "name");
     }
 
     /**

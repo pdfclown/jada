@@ -60,12 +60,16 @@ public abstract class TypeMember extends UmlNode {
   private @Nullable TypeName type;
   private @Nullable Visibility visibility;
 
+  /**
+   * @param type
+   *          Declaration type (field) or return type (method); {@code null}, if void method.
+   */
   protected TypeMember(@Nullable Type containingType, String name, @Nullable TypeName type) {
     super(containingType);
 
     name = requireNonNull(name, "`name`").trim();
     if (name.isEmpty())
-      throw wrongArg("name", name, "INVALID (empty) for {}",
+      throw wrongArg("name", name, "INVALID (empty) for member of {}",
           containingType != null ? containingType.getName() : type != null ? type : "?");
 
     this.name = name;

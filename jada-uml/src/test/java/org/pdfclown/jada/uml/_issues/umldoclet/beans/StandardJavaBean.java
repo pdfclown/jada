@@ -46,6 +46,14 @@ public class StandardJavaBean {
   private boolean booleanValue;
   private StandardJavaBean child;
 
+  /*
+   * NOTE: This method tests that `get` is not treated as a property getter (name MUST be
+   * non-empty).
+   */
+  public Object get() {
+    return "";
+  }
+
   public StandardJavaBean getChild() {
     return child;
   }
