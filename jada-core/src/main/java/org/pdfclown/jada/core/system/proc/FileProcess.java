@@ -1,13 +1,13 @@
 /*
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (FileProcess.java) is part of jada-core module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
  */
 package org.pdfclown.jada.core.system.proc;
@@ -34,7 +34,7 @@ import java.util.stream.Stream;
 import javax.tools.Diagnostic.Kind;
 import org.apache.commons.lang3.function.Failable;
 import org.jspecify.annotations.Nullable;
-import org.pdfclown.common.util.annot.InitNonNull;
+import org.pdfclown.common.util.annot.Initializer;
 import org.pdfclown.jada.core.internal.JadaMessage;
 import org.pdfclown.jada.core.system.Logger;
 import org.pdfclown.jada.core.system.SystemConfig;
@@ -93,14 +93,11 @@ public abstract class FileProcess<T extends FileProcessor<?>> implements SystemO
      */
     public void changeFile() {
       switch (fileStatus) {
-        case DONE_UNCHANGED:
-          fileStatus = FileStatus.DONE_CHANGED;
-          break;
-        case POSTPONED:
-          fileStatus = FileStatus.CHANGED;
-          break;
-        default:
+        case DONE_UNCHANGED -> fileStatus = FileStatus.DONE_CHANGED;
+        case POSTPONED -> fileStatus = FileStatus.CHANGED;
+        default -> {
           // NOP
+        }
       }
     }
 
@@ -208,14 +205,11 @@ public abstract class FileProcess<T extends FileProcessor<?>> implements SystemO
      */
     public void postponeFile() {
       switch (fileStatus) {
-        case DONE_UNCHANGED:
-          fileStatus = FileStatus.POSTPONED;
-          break;
-        case DONE_CHANGED:
-          fileStatus = FileStatus.CHANGED;
-          break;
-        default:
+        case DONE_UNCHANGED -> fileStatus = FileStatus.POSTPONED;
+        case DONE_CHANGED -> fileStatus = FileStatus.CHANGED;
+        default -> {
           // NOP
+        }
       }
     }
 
@@ -294,6 +288,7 @@ public abstract class FileProcess<T extends FileProcessor<?>> implements SystemO
    *
    * @author Stefano Chizzolini
    */
+  @SuppressWarnings("SameNameButDifferent")
   public static class RunResult {
     /**
      * {@link RunResult} builder.
@@ -303,6 +298,9 @@ public abstract class FileProcess<T extends FileProcessor<?>> implements SystemO
     public static class Builder {
       final Map<Path, FileStatus> files = new HashMap<>();
 
+      /**
+       * Builds this result.
+       */
       public RunResult build() {
         return new RunResult(files);
       }
@@ -324,6 +322,9 @@ public abstract class FileProcess<T extends FileProcessor<?>> implements SystemO
         files.put(file, changed ? FileStatus.CHANGED : FileStatus.UNCHANGED);
       }
 
+      /**
+       * Skips the given file.
+       */
       public void skip(Path file) {
         files.putIfAbsent(file, FileStatus.SKIPPED);
       }
@@ -366,7 +367,7 @@ public abstract class FileProcess<T extends FileProcessor<?>> implements SystemO
   protected Map<String, T> processors = new LinkedHashMap<>();
 
   @SuppressWarnings("NotNullFieldNotInitialized")
-  private @InitNonNull SystemConfig config;
+  private SystemConfig config;
   private final List<Path> directories = new ArrayList<>();
 
   /**
@@ -397,6 +398,9 @@ public abstract class FileProcess<T extends FileProcessor<?>> implements SystemO
     return directories;
   }
 
+  /**
+   * Gets the processor of the given type.
+   */
   @SuppressWarnings("unchecked")
   public <R extends T> @Nullable R getProcessor(Class<R> type) {
     return (R) processors.get(fqn(type));
@@ -409,6 +413,10 @@ public abstract class FileProcess<T extends FileProcessor<?>> implements SystemO
     return processors;
   }
 
+  /**
+   * Initializes this object.
+   */
+  @Initializer
   public void init(SystemConfig config) {
     this.config = requireNonNull(config, "`config`");
   }
@@ -433,7 +441,7 @@ public abstract class FileProcess<T extends FileProcessor<?>> implements SystemO
     var resultBuilder = new RunResult.Builder();
 
     processors.values().stream()
-        .sorted(Comparator.comparing(FileProcessor::getPriority))
+        .sorted(Comparator.comparingInt(FileProcessor::getPriority))
         .forEachOrdered($ -> run($, resultBuilder));
 
     return resultBuilder.build();
@@ -473,6 +481,7 @@ public abstract class FileProcess<T extends FileProcessor<?>> implements SystemO
     @SuppressWarnings("unchecked")
     var p = (FileProcessor<A>) processor;
 
+    @SuppressWarnings("StreamResourceLeak" /* `Stream.flatMap` closes each mapped stream */)
     Stream<Path> files = directories.stream()
         .filter($ -> {
           if (!Files.exists($)) {

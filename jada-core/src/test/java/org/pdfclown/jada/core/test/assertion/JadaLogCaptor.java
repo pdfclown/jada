@@ -1,20 +1,20 @@
 /*
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (JadaLogCaptor.java) is part of jada-core module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
  */
 package org.pdfclown.jada.core.test.assertion;
 
 import static org.mockito.Mockito.mock;
 import static org.pdfclown.common.util.Conditions.requireState;
-import static org.pdfclown.common.util.function.Functions.let;
+import static org.pdfclown.common.util.function.Functions.ifPresent;
 
 import com.sun.source.util.DocTreePath;
 import java.util.ArrayList;
@@ -114,7 +114,7 @@ public class JadaLogCaptor extends LogCaptor {
     /*
      * NOTE: On test class initialization, the appender may not be ready yet.
      */
-    let(appender, $ -> $.setEnabled(true));
+    ifPresent(appender, $ -> $.setEnabled(true));
   }
 
   @Override

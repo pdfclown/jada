@@ -1,19 +1,38 @@
 /*
+ * Copyright 2016-2026 Talsma ICT
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *        http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+// SPDX-License-Identifier: Apache-2.0
+// Component: UMLDoclet @ 6374a7c
+// SourceName: nl.talsmasoftware.umldoclet.UMLDoclet
+// SourceName: nl.talsmasoftware.umldoclet.javadoc.UMLOptions
+
+/*
+  CHANGES TO THE ORIGINAL FILE
+
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (UmlExtension.java) is part of jada-uml module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
- */
-/*
-  SPDX-FileCopyrightText: 2016-2022 Talsma ICT
 
-  SPDX-License-Identifier: Apache-2.0
+  Changes: adaptation and redesign for Jada.
  */
 package org.pdfclown.jada.uml;
 
@@ -29,6 +48,8 @@ import static org.pdfclown.common.util.Chars.SPACE;
 import static org.pdfclown.common.util.Strings.EMPTY;
 import static org.pdfclown.common.util.Strings.EOL;
 import static org.pdfclown.common.util.Strings.S;
+import static org.pdfclown.common.util.Strings.lcase;
+import static org.pdfclown.common.util.Strings.ucase;
 import static org.pdfclown.common.util.system.Clis.parseListIncremental;
 import static org.pdfclown.jada.core.util.lang.Javadocs.FILENAME__PACKAGE_DEPS;
 import static org.pdfclown.jada.uml.UmlConfig.OPTION__CYCLIC_PACKAGE_DEPENDENCIES_CHECKED;
@@ -58,7 +79,7 @@ import jdk.javadoc.doclet.Doclet.Option;
 import net.sourceforge.plantuml.cli.GlobalConfig;
 import net.sourceforge.plantuml.cli.GlobalConfigKey;
 import org.jspecify.annotations.Nullable;
-import org.pdfclown.common.util.annot.InitNonNull;
+import org.pdfclown.common.util.annot.Initializer;
 import org.pdfclown.common.util.io.Resource;
 import org.pdfclown.jada.core.Jada;
 import org.pdfclown.jada.core.JadaConfig.Attachment;
@@ -79,8 +100,6 @@ import org.pdfclown.jada.uml.render.UmlFactory;
 import org.pdfclown.jada.uml.render.model.DependencyDiagram;
 import org.pdfclown.jada.uml.render.model.Diagram;
 
-// SourceName: nl.talsmasoftware.umldoclet.UMLDoclet
-// SourceName: nl.talsmasoftware.umldoclet.javadoc.UMLOptions
 /**
  * {@link Jada} doclet extension for UML diagrams.
  *
@@ -91,7 +110,7 @@ public class UmlExtension extends JadaExtension {
   public static final String NAME = "JadaUML";
 
   @SuppressWarnings("NotNullFieldNotInitialized")
-  private @InitNonNull UmlConfig extConfig;
+  private UmlConfig extConfig;
 
   public UmlExtension() {
   }
@@ -106,6 +125,7 @@ public class UmlExtension extends JadaExtension {
     return NAME;
   }
 
+  @Initializer
   @Override
   public void init(JadaOptions options, Jada jada) {
     super.init(options, jada);
@@ -160,12 +180,12 @@ public class UmlExtension extends JadaExtension {
         .add(OPTION__IMAGE_FORMAT, options.getText(OPTION__IMAGE_FORMAT, EMPTY,
             Arrays.stream(Format.values())
                 .map($ -> (S + LF + HYPHEN + SPACE + "%s (%s)").formatted(
-                    $.name().toLowerCase(), $.fileExtension))
+                    lcase($.name()), $.fileExtension))
                 .collect(joining())),
             List.of("%s(,%s)*".formatted(imageFormatParameter, imageFormatParameter)),
             $args -> parseListIncremental($args.get(0),
-                $ -> $.map($$ -> Format.valueOf(($$.startsWith(S + DOT) ? $$.substring(1) : $$)
-                    .toUpperCase())),
+                $ -> $.map($$ -> Format.valueOf(
+                    ucase($$.startsWith(S + DOT) ? $$.substring(1) : $$))),
                 extConfig.getImageConfig().getFormats()))
         .add(OPTION__PACKAGE_DEPENDENCIES_MAX_COUNT, List.of("<count>"),
             $args -> extConfig.setPackageDependenciesMaxCount(parseInt($args.get(0))))
@@ -197,15 +217,12 @@ public class UmlExtension extends JadaExtension {
   public void onPostProcess(PostProcessEvent event) {
     generateDiagrams().forEach(Diagram::render);
 
-    getConfig().getOperation(JadaFileProcess.class)
+    requireNonNull(getConfig().getOperation(JadaFileProcess.class), "operations[JadaFileProcess]")
         .addProcessor(new PageProcessor(extConfig));
   }
 
   private void attachScript(String resourceName) {
-    getConfig().addScriptAttachment(Attachment.resource(
-        requireNonNull(Resource.of(getClass().getResource(resourceName)),
-            () -> "\"%s\" resource MISSING".formatted(resourceName)),
-        NAME));
+    getConfig().addScriptAttachment(Attachment.resource(Resource.of(resourceName, this), NAME));
   }
 
   private @Nullable Diagram generateDiagram(Element element, UmlFactory factory) {

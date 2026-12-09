@@ -1,22 +1,41 @@
 /*
+ * Copyright 2016-2026 Talsma ICT
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *        http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+// SPDX-License-Identifier: Apache-2.0
+// Component: UMLDoclet @ 6374a7c
+// SourceName: nl.talsmasoftware.umldoclet.html.PackageDependenciesInserter
+
+/*
+  CHANGES TO THE ORIGINAL FILE
+
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (PackageDependenciesFile.java) is part of jada-uml module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
- */
-/*
-  SPDX-FileCopyrightText: 2016-2022 Talsma ICT
 
-  SPDX-License-Identifier: Apache-2.0
+  Changes: adaptation and redesign for Jada.
  */
 package org.pdfclown.jada.uml.proc;
 
+import static java.util.Objects.requireNonNull;
 import static org.pdfclown.common.util.io.Files.FILE_EXTENSION__HTML;
 import static org.pdfclown.common.util.io.Files.FILE_EXTENSION__SVG;
 import static org.pdfclown.jada.core.util.lang.Javadocs.FILENAME__MODULE_SUMMARY;
@@ -32,7 +51,6 @@ import org.jspecify.annotations.Nullable;
 import org.pdfclown.jada.core.JadaConfig;
 import org.pdfclown.jada.uml.UmlConfig.ImageConfig;
 
-// SourceName: nl.talsmasoftware.umldoclet.html.PackageDependenciesInserter
 /**
  * @author Sjoerd Talsma (original implementation)
  * @author Stefano Chizzolini (adaptation and redesign for Jada)
@@ -86,7 +104,8 @@ final class PackageDependenciesFile extends DiagramFile {
     this.overviewSummary = baseDir.resolve(FILENAME__OVERVIEW_SUMMARY + FILE_EXTENSION__HTML);
     this.moduleSummary = diagramFile.getFileName().toString()
         .equals(FILENAME__PACKAGE_DEPS + FILE_EXTENSION__SVG)
-            ? diagramFile.getParent().resolve(FILENAME__MODULE_SUMMARY + FILE_EXTENSION__HTML)
+            ? requireNonNull(diagramFile.getParent())
+                .resolve(FILENAME__MODULE_SUMMARY + FILE_EXTENSION__HTML)
             : null;
   }
 

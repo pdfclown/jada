@@ -1,13 +1,13 @@
 /*
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (PageProcessor.java) is part of jada-core module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
  */
 package org.pdfclown.jada.core.proc;
@@ -19,7 +19,7 @@ import static org.pdfclown.common.util.Objects.basicLiteral;
 import static org.pdfclown.common.util.Objects.fqn;
 import static org.pdfclown.common.util.Strings.isInteger;
 import static org.pdfclown.common.util.Strings.stripEmptyLines;
-import static org.pdfclown.common.util.io.Files.baseName;
+import static org.pdfclown.common.util.io.Files.basename;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -138,8 +138,8 @@ public class PageProcessor extends JadaHtmlProcessor {
     if (getConfig().getPageContents().values().stream()
         .anyMatch($ -> !$.isEmpty())) {
       addTweak(($doc, $file, $changedRef) -> {
-        String relativeRoot = $file.getParent().relativize(getConfig().getOutputDirectory())
-            .toString();
+        String relativeRoot = requireNonNull($file.getParent(), "file.parent")
+            .relativize(getConfig().getOutputDirectory()).toString();
         getConfig().getPageContents().entrySet().stream()
             .filter($ -> !$.getValue().isEmpty())
             .forEachOrdered($ -> {
@@ -163,16 +163,17 @@ public class PageProcessor extends JadaHtmlProcessor {
      * Cleans up spurious URLs generated prepending `{@docRoot}`.
      *
      * NOTE: Despite `{@docRoot}` is typically prepended to URLs, it doesn't render its trailing
-     * slash, forcing users to place a fixed slash to concatenate the local path (e.g.,
+     * slash, forcing users to place a fixed slash to concatenate the local path (for example,
      * "src=\"{@docRoot}/my/local/path\""); as a result, in the files at Javadoc root directory
      * `{@docRoot}` renders as an empty string, causing the fixed trailing slash to become the
-     * leading one (which makes the URL point to the website root; e.g., "src=\"/my/local/path\"")),
-     * thus disrupting its resolution.
+     * leading one (which makes the URL point to the website root; for example,
+     * "src=\"/my/local/path\"")), thus disrupting its resolution.
      *
      * This tweak removes the offending leading slash.
      */
     addTweak(($doc, $file, $changedRef) -> {
-      if (!$file.getParent().equals(getConfig().getOutputDirectory()))
+      if (!requireNonNull($file.getParent(), "file.parent")
+          .equals(getConfig().getOutputDirectory()))
         return;
 
       var oldHtml = $doc.html();
@@ -187,14 +188,14 @@ public class PageProcessor extends JadaHtmlProcessor {
      * Adds the literal representation to character constant values.
      */
     addTweak(($doc, $file, $changedRef) -> {
-      if (!baseName($file).equals("constant-values"))
+      if (!basename($file).equals("constant-values"))
         return;
 
       $doc.select("td[class=colFirst]").stream()
           .filter($ -> $.text().contains("static final char"))
           .forEach($ -> {
-            //noinspection DataFlowIssue : non-nullable
-            for (var valueElement : $.parent().lastElementChild().children()) {
+            for (var valueElement : requireNonNull(requireNonNull($.parent(), "parent")
+                .lastElementChild(), "lastElementChild").children()) {
               if (isInteger(valueElement.text())) {
                 int charCode = Integer.parseInt(valueElement.text());
                 valueElement.text("%s (%s)".formatted(basicLiteral((char) charCode), charCode));

@@ -1,21 +1,20 @@
 /*
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (JadaEnvironment.java) is part of jada-core module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
  */
 package org.pdfclown.jada.core;
 
-import static java.util.Objects.requireNonNull;
 import static org.pdfclown.common.util.Exceptions.unsupported;
 import static org.pdfclown.common.util.Exceptions.wrongArgOpt;
-import static org.pdfclown.common.util.Objects.typeOf;
+import static org.pdfclown.common.util.Objects.type;
 
 import com.sun.source.doctree.DocCommentTree;
 import com.sun.source.doctree.DocTree;
@@ -55,7 +54,7 @@ import javax.lang.model.type.ErrorType;
 import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.Elements;
 import javax.lang.model.util.Types;
-import javax.tools.Diagnostic.Kind;
+import javax.tools.Diagnostic;
 import javax.tools.FileObject;
 import javax.tools.JavaFileManager;
 import javax.tools.JavaFileObject;
@@ -63,9 +62,8 @@ import javax.tools.SimpleJavaFileObject;
 import jdk.javadoc.doclet.DocletEnvironment;
 import jdk.javadoc.internal.tool.DocEnvImpl;
 import org.jspecify.annotations.Nullable;
-import org.pdfclown.common.util.annot.LazyNonNull;
+import org.pdfclown.common.util.annot.MonotonicNonNull;
 import org.pdfclown.common.util.annot.PolyNull;
-import org.pdfclown.common.util.reflect.Reflects;
 import org.pdfclown.jada.core.JadaEnvironment.JadaDocFilter.DocFragmentRole;
 
 /**
@@ -119,6 +117,7 @@ public class JadaEnvironment extends DocEnvImpl implements JadaObject {
     /**
      * <span class="warning">(For internal use only)</span>
      */
+    @SuppressWarnings("NullAway")
     protected JadaDocFilter() {
     }
 
@@ -181,10 +180,13 @@ public class JadaEnvironment extends DocEnvImpl implements JadaObject {
        * constraints, but now we have to shadow its fields because they are strongly typed to
        * internal classes (ouch!).
        */
-      private @LazyNonNull @Nullable List<? extends DocTree> blockTags;
-      private @LazyNonNull @Nullable List<? extends DocTree> body;
-      private @LazyNonNull @Nullable List<? extends DocTree> firstSentence;
-      private @LazyNonNull @Nullable List<DocTree> fullBody;
+      private @MonotonicNonNull @Nullable List<? extends DocTree> blockTags;
+      @SuppressWarnings("HidingField")
+      private @MonotonicNonNull @Nullable List<? extends DocTree> body;
+      @SuppressWarnings("HidingField")
+      private @MonotonicNonNull @Nullable List<? extends DocTree> firstSentence;
+      @SuppressWarnings("HidingField")
+      private @MonotonicNonNull @Nullable List<DocTree> fullBody;
 
       public JadaDocComment(DocCommentTree base, Object location,
           JadaDocTransformer transformer) {
@@ -202,7 +204,7 @@ public class JadaEnvironment extends DocEnvImpl implements JadaObject {
       }
 
       @Override
-      public <@Nullable R, @Nullable D> R accept(DocTreeVisitor<R, D> visitor, D data) {
+      public <R, D> R accept(DocTreeVisitor<R, D> visitor, D data) {
         return base.accept(visitor, data);
       }
 
@@ -282,6 +284,7 @@ public class JadaEnvironment extends DocEnvImpl implements JadaObject {
     /**
      * <span class="warning">(For internal use only)</span>
      */
+    @SuppressWarnings("NullAway")
     protected JadaDocTransformer() {
     }
 
@@ -294,6 +297,7 @@ public class JadaEnvironment extends DocEnvImpl implements JadaObject {
     }
 
     /**
+     * Filters Javadoc at the given location.
      */
     public @Nullable DocCommentTree filterDocComment(FileObject location) {
       return filterDocComment(docTrees.getDocCommentTree(fileFilter.filterDocFile(location)),
@@ -301,25 +305,27 @@ public class JadaEnvironment extends DocEnvImpl implements JadaObject {
     }
 
     /**
+     * Filters Javadoc at the given location.
      */
     public @Nullable DocCommentTree filterDocComment(TreePath location) {
       return filterDocComment(docTrees.getDocCommentTree(location), location);
     }
 
     /**
+     * Filters the given Javadoc nodes.
      */
     public List<? extends DocTree> filterDocFragment(List<? extends DocTree> nodes,
         DocFragmentRole role, Object location) {
       switch (filters.size()) {
-        case 0:
-          break;
-        case 1:
-          nodes = filters.element().filterDocFragment(nodes, role, location);
-          break;
-        default:
+        case 0 -> {
+          // NOP
+        }
+        case 1 -> nodes = filters.element().filterDocFragment(nodes, role, location);
+        default -> {
           for (var filter : filters) {
             nodes = filter.filterDocFragment(nodes, role, location);
           }
+        }
       }
       return nodes;
     }
@@ -354,6 +360,9 @@ public class JadaEnvironment extends DocEnvImpl implements JadaObject {
       return this;
     }
 
+    /**
+     * Filters a comment.
+     */
     protected @PolyNull @Nullable DocCommentTree filterDocComment(
         @PolyNull @Nullable DocCommentTree comment, Object location) {
       return comment != null
@@ -365,16 +374,19 @@ public class JadaEnvironment extends DocEnvImpl implements JadaObject {
   }
 
   /**
+   * Syntax tree.
+   *
    * @author Stefano Chizzolini
    */
   public static class JadaDocTrees extends DocTrees {
     @SuppressWarnings("NotNullFieldNotInitialized")
     private DocTrees base;
-    private @LazyNonNull @Nullable JadaDocTransformer transformer;
+    private @MonotonicNonNull @Nullable JadaDocTransformer transformer;
 
     /**
      * <span class="warning">(For internal use only)</span>
      */
+    @SuppressWarnings("NullAway")
     protected JadaDocTrees() {
     }
 
@@ -387,15 +399,9 @@ public class JadaEnvironment extends DocEnvImpl implements JadaObject {
       return base.getBreakIterator();
     }
 
-    /**
-     * <a href=
-     * "https://docs.oracle.com/en/java/javase/17/docs/api/jdk.compiler/com/sun/source/util/DocTrees.html#getCharacters(com.sun.source.doctree.EntityTree)"
-     * >JDK 17</a>
-     */
-    // @Override
+    @Override
     public @Nullable String getCharacters(EntityTree tree) {
-      return Reflects.call(base, "getCharacters", new Class[] { EntityTree.class },
-          new Object[] { tree });
+      return base.getCharacters(tree);
     }
 
     @Override
@@ -585,15 +591,9 @@ public class JadaEnvironment extends DocEnvImpl implements JadaObject {
       return base.getTree(element);
     }
 
-    /**
-     * <a href=
-     * "https://docs.oracle.com/en/java/javase/17/docs/api/jdk.compiler/com/sun/source/util/DocTrees.html#getType(com.sun.source.util.DocTreePath)"
-     * >JDK 15</a>
-     */
-    // @Override
+    @Override
     public @Nullable TypeMirror getType(DocTreePath path) {
-      return Reflects.call(base, "getType", new Class[] { DocTreePath.class },
-          new Object[] { path });
+      return base.getType(path);
     }
 
     @Override
@@ -612,13 +612,14 @@ public class JadaEnvironment extends DocEnvImpl implements JadaObject {
     }
 
     @Override
-    public void printMessage(Kind kind, CharSequence msg, DocTree t, DocCommentTree c,
+    public void printMessage(Diagnostic.Kind kind, CharSequence msg, DocTree t, DocCommentTree c,
         CompilationUnitTree root) {
       base.printMessage(kind, msg, t, c, root);
     }
 
     @Override
-    public void printMessage(Kind kind, CharSequence msg, Tree t, CompilationUnitTree root) {
+    public void printMessage(Diagnostic.Kind kind, CharSequence msg, Tree t,
+        CompilationUnitTree root) {
       base.printMessage(kind, msg, t, root);
     }
 
@@ -642,8 +643,6 @@ public class JadaEnvironment extends DocEnvImpl implements JadaObject {
   @SuppressWarnings("NotNullFieldNotInitialized")
   private Jada jada;
 
-  /**
-   */
   public JadaEnvironment(DocletEnvironment base, Jada jada) {
     super(((DocEnvImpl) base).toolEnv, ((DocEnvImpl) base).etable);
 
@@ -656,6 +655,7 @@ public class JadaEnvironment extends DocEnvImpl implements JadaObject {
   /**
    * <span class="warning">(For internal use only)</span>
    */
+  @SuppressWarnings("NullAway")
   protected JadaEnvironment() {
     super(null, null);
   }
@@ -681,33 +681,36 @@ public class JadaEnvironment extends DocEnvImpl implements JadaObject {
   }
 
   /**
+   * Gets the source file associated to the given element.
    */
-  public Path getFilePath(Element location) {
-    return getFilePath(docTrees.base.getPath(location));
+  public Path getFilePath(Element element) {
+    return getFilePath(docTrees.base.getPath(element));
   }
 
   /**
+   * Gets the source file at the given location.
    */
   public Path getFilePath(FileObject location) {
     return Path.of(location.toUri());
   }
 
   /**
+   * Gets the source file associated to the given entity.
    */
-  public Path getFilePath(Object location) {
-    requireNonNull(location, "`location`");
-    if (location instanceof Element element)
+  public Path getFilePath(Object entity) {
+    if (entity instanceof Element element)
       return getFilePath(element);
-    else if (location instanceof TreePath treePath)
+    else if (entity instanceof TreePath treePath)
       return getFilePath(treePath);
-    else if (location instanceof FileObject fileObject)
+    else if (entity instanceof FileObject fileObject)
       return getFilePath(fileObject);
     else
-      throw wrongArgOpt("location", typeOf(location), null, Set.of(Element.class, TreePath.class,
+      throw wrongArgOpt("entity", type(entity), null, Set.of(Element.class, TreePath.class,
           FileObject.class));
   }
 
   /**
+   * Gets the source file of the compilation unit at the given location.
    */
   public Path getFilePath(TreePath location) {
     return Path.of(location.getCompilationUnit().getSourceFile().toUri());

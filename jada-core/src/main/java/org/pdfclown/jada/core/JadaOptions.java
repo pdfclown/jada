@@ -1,13 +1,13 @@
 /*
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (JadaOptions.java) is part of jada-core module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
  */
 package org.pdfclown.jada.core;
@@ -20,8 +20,10 @@ import static org.pdfclown.common.util.Strings.EMPTY;
 import static org.pdfclown.common.util.Strings.S;
 import static org.pdfclown.jada.core.system.MessageManager.MISSING_KEY_PLACEHOLDER_PREFIX;
 
+import java.io.Serial;
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 import java.util.ResourceBundle;
 import java.util.Set;
 import java.util.TreeMap;
@@ -31,6 +33,7 @@ import java.util.function.Consumer;
 import jdk.javadoc.doclet.Doclet.Option;
 import org.jspecify.annotations.Nullable;
 import org.pdfclown.common.util.ArgumentException;
+import org.pdfclown.common.util.annot.Immutable;
 import org.pdfclown.jada.core.Jada.JadaCandidate;
 
 /**
@@ -39,6 +42,7 @@ import org.pdfclown.jada.core.Jada.JadaCandidate;
  * @author Stefano Chizzolini
  */
 public class JadaOptions {
+  @Immutable
   static class JadaOption implements Option {
     private static boolean isTextValid(String text) {
       return !text.isEmpty() && !text.startsWith(MISSING_KEY_PLACEHOLDER_PREFIX);
@@ -103,9 +107,12 @@ public class JadaOptions {
       this.parameters = text(base != null ? base.parameters : EMPTY, parameters);
     }
 
+    /**
+     * @implNote Marked as final to enforce equivalence symmetry.
+     */
     @Override
-    public boolean equals(Object o) {
-      return super.equals(o) || (o instanceof Option that
+    public final boolean equals(@Nullable Object o) {
+      return this == o || (o instanceof Option that
           && optionName(this.getNames()).equals(optionName(that.getNames())));
     }
 
@@ -137,10 +144,17 @@ public class JadaOptions {
       return parameters;
     }
 
+    /**
+     * @implNote Marked as final to enforce equivalence symmetry.
+     */
     @Override
-    @SuppressWarnings("SimplifiableConditionalExpression")
+    public final int hashCode() {
+      return Objects.hashCode(names);
+    }
+
+    @Override
     public boolean process(String opt, List<String> args) {
-      return processor.apply(opt, args) && base != null ? base.process(opt, args) : true;
+      return !processor.apply(opt, args) || base == null || base.process(opt, args);
     }
 
     @Override
@@ -150,6 +164,7 @@ public class JadaOptions {
   }
 
   private static class OptionException extends ArgumentException {
+    @Serial
     private static final long serialVersionUID = 1L;
 
     public OptionException(String optionName, String optionValue, String description,

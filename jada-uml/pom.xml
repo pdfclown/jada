@@ -2,7 +2,7 @@
 <!--
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 -->
 <project
     xmlns="http://maven.apache.org/POM/4.0.0"
@@ -28,7 +28,6 @@
       OVERRIDDEN PROPERTIES
     -->
     <projectJpmsName>org.pdfclown.jada.uml</projectJpmsName>
-    <rootdir>${project.basedir}/..</rootdir>
 
     <!--
       VERSIONS
@@ -114,6 +113,15 @@
 
         SPDX-License-Identifier: Apache-2.0
       -->
+      <!--
+        CHANGES TO THE ORIGINAL SNIPPET
+
+        SPDX-SnippetCopyrightText: 2025-2026 Stefano Chizzolini and contributors
+
+        SPDX-License-Identifier: LGPL-3.0-or-later
+
+        Changes: adaptation to Jada.
+      -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-shade-plugin</artifactId>
@@ -127,35 +135,18 @@
         </configuration>
         <executions>
           <execution>
-            <!-- SourceName: shade-full-plantuml-jar -->
-            <id>shade-plantuml</id>
-            <!--<goals>-->
-            <!--<goal>shade</goal>-->
-            <!--</goals>-->
-            <configuration>
-              <shadedArtifactAttached>true</shadedArtifactAttached>
-              <shadedClassifierName>full</shadedClassifierName>
-              <filters>
-                <filter>
-                  <artifact>*:*</artifact>
-                  <excludes>
-                    <exclude>META-INF/MANIFEST.MF</exclude>
-                  </excludes>
-                </filter>
-              </filters>
-            </configuration>
-          </execution>
-          <execution>
             <!-- SourceName: shade-smaller-plantuml-jar -->
             <id>shade-plantuml-min</id>
             <goals>
               <goal>shade</goal>
             </goals>
             <configuration>
-              <filters>
+              <filters
+                  combine.children="append">
                 <filter>
-                  <artifact>*:*</artifact>
+                  <artifact>net.sourceforge.plantuml:plantuml-asl</artifact>
                   <excludes>
+                    <exclude>META-INF/LICENSE.txt</exclude>
                     <exclude>META-INF/MANIFEST.MF</exclude>
                     <exclude>stdlib/**</exclude>
                     <exclude>sprites/archimate/**</exclude>

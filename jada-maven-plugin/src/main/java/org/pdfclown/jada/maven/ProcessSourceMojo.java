@@ -1,13 +1,13 @@
 /*
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (ProcessSourceMojo.java) is part of jada-maven-plugin module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
  */
 package org.pdfclown.jada.maven;
@@ -42,7 +42,6 @@ import org.apache.maven.plugins.annotations.LifecyclePhase;
 import org.apache.maven.plugins.annotations.Mojo;
 import org.apache.maven.plugins.annotations.Parameter;
 import org.apache.maven.project.MavenProject;
-import org.pdfclown.common.util.annot.Derived;
 import org.pdfclown.jada.core.system.proc.FileProcess.RunResult;
 import org.pdfclown.jada.core.system.proc.FileProcess.RunResult.FileStatus;
 import org.pdfclown.jada.core.system.proc.src.SrcFileProcess;
@@ -54,6 +53,7 @@ import org.pdfclown.jada.core.system.proc.src.SrcFileProcessor;
  * @author Stefano Chizzolini
  */
 @Mojo(name = "processSource", defaultPhase = LifecyclePhase.PROCESS_SOURCES)
+@SuppressWarnings("rawtypes")
 public class ProcessSourceMojo extends AbstractMojo {
   /**
    * Information to print.
@@ -71,6 +71,7 @@ public class ProcessSourceMojo extends AbstractMojo {
       realSubTypes(SrcFileProcessor.class).forEach($$ -> $.getLog().info("- " + fqnd($$)));
     });
 
+    @SuppressWarnings("ImmutableEnumChecker")
     final Consumer<org.apache.maven.plugin.Mojo> printer;
 
     Info(Consumer<org.apache.maven.plugin.Mojo> printer) {
@@ -79,7 +80,7 @@ public class ProcessSourceMojo extends AbstractMojo {
   }
 
   @Parameter(defaultValue = "${project}", required = true, readonly = true)
-  @SuppressWarnings({ "NotNullFieldNotInitialized", "unused" })
+  @SuppressWarnings({ "NotNullFieldNotInitialized", "NullAway" /* false positive */, "unused" })
   private MavenProject project;
 
   /**
@@ -89,14 +90,15 @@ public class ProcessSourceMojo extends AbstractMojo {
    * </p>
    */
   @Parameter(property = "jada.procs")
-  @SuppressWarnings({ "NotNullFieldNotInitialized", "MismatchedQueryAndUpdateOfCollection",
-      "unused" })
+  @SuppressWarnings({ "MismatchedQueryAndUpdateOfCollection", "NotNullFieldNotInitialized",
+      "NullAway" /* false positive */, "unused" })
   private List<String> processors;
 
   /**
    * Whether to skip source processing.
    */
   @Parameter(property = "jada.procs.skip")
+  @SuppressWarnings("unused")
   private boolean skip;
 
   /**
@@ -114,10 +116,13 @@ public class ProcessSourceMojo extends AbstractMojo {
    * </p>
    */
   @Parameter(property = "jada.procs.info", alias = "info")
-  @SuppressWarnings({ "NotNullFieldNotInitialized", "MismatchedQueryAndUpdateOfCollection",
-      "unused" })
+  @SuppressWarnings({ "MismatchedQueryAndUpdateOfCollection", "NotNullFieldNotInitialized",
+      "NullAway" /* false positive */, "unused" })
   private Set<String> rawInfo;
 
+  /*
+   * DERIVED FIELDS
+   */
   /**
    * Information request.
    * <p>
@@ -131,7 +136,6 @@ public class ProcessSourceMojo extends AbstractMojo {
    *           around this, the parameter is injected as raw list ({@link #rawInfo}), then it is
    *           processed for conversion by implicit-value-aware logic.
    */
-  @Derived
   private final transient Set<Info> info = new HashSet<>();
 
   @Override
@@ -186,7 +190,6 @@ public class ProcessSourceMojo extends AbstractMojo {
     }
 
     for (String processor : processors) {
-      @SuppressWarnings("rawtypes")
       Class<? extends SrcFileProcessor> processorType;
       try {
         processorType = Class.forName(processor).asSubclass(SrcFileProcessor.class);

@@ -2,7 +2,7 @@
 <!--
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 -->
 <project
     xmlns="http://maven.apache.org/POM/4.0.0"
@@ -13,7 +13,7 @@
   <parent>
     <groupId>org.pdfclown</groupId>
     <artifactId>pdfclown-common-base</artifactId>
-    <version>0.8.0</version>
+    <version>0.10.0</version>
   </parent>
 
   <artifactId>jada-bom</artifactId>
@@ -52,6 +52,7 @@ doclet combining an arbitrary doclet with multiple pre- and post-processors to t
     <!--
       OVERRIDDEN PROPERTIES
     -->
+    <copyrightHolder>Stefano Chizzolini and contributors</copyrightHolder>
     <projectUrlBasePath>github.com/pdfclown/jada</projectUrlBasePath>
 
     <!--

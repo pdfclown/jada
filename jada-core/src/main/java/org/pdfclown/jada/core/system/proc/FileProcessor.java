@@ -1,13 +1,13 @@
 /*
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (FileProcessor.java) is part of jada-core module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
  */
 package org.pdfclown.jada.core.system.proc;
@@ -20,7 +20,7 @@ import static org.pdfclown.jada.core.internal.JadaMessage.P__OVERVIEW;
 import java.nio.file.Path;
 import javax.tools.Diagnostic.Kind;
 import org.jspecify.annotations.Nullable;
-import org.pdfclown.common.util.annot.InitNonNull;
+import org.pdfclown.common.util.annot.Initializer;
 import org.pdfclown.jada.core.internal.JadaMessage;
 import org.pdfclown.jada.core.system.SystemConfig;
 import org.pdfclown.jada.core.system.SystemObject;
@@ -36,7 +36,7 @@ public abstract class FileProcessor<T> implements SystemObject {
   protected FileSerializer<T> serializer;
 
   @SuppressWarnings("NotNullFieldNotInitialized")
-  private @InitNonNull SystemConfig config;
+  private SystemConfig config;
 
   protected FileProcessor(FileSerializer<T> serializer) {
     this.serializer = serializer;
@@ -90,6 +90,7 @@ public abstract class FileProcessor<T> implements SystemObject {
   /**
    * Initializes this processor.
    */
+  @Initializer
   public void init(SystemConfig config) {
     this.config = requireNonNull(config, "`config`");
   }
@@ -135,6 +136,9 @@ public abstract class FileProcessor<T> implements SystemObject {
     getLog().print(Kind.NOTE, this, JadaMessage.FILE_PROCESSOR_ITEM_COMPLETE, file, P__OVERVIEW);
   }
 
+  /**
+   * Terminates this processor.
+   */
   public void term() {
   }
 

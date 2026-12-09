@@ -1,0 +1,5 @@
+excludes:
+  - '**/src/conf/**'
+  - 'mvn*'
+forbidden-licenses:
+  - '{A,}GPL*'

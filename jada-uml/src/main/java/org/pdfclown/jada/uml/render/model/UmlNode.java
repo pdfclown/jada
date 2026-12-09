@@ -1,19 +1,37 @@
 /*
+ * Copyright 2016-2026 Talsma ICT
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *        http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+// SPDX-License-Identifier: Apache-2.0
+// Component: UMLDoclet @ 6374a7c
+// SourceName: nl.talsmasoftware.umldoclet.uml.UMLNode
+
+/*
+  CHANGES TO THE ORIGINAL FILE
+
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (UmlNode.java) is part of jada-uml module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
- */
-/*
-  SPDX-FileCopyrightText: 2016-2022 Talsma ICT
 
-  SPDX-License-Identifier: Apache-2.0
+  Changes: adaptation and redesign for Jada.
  */
 package org.pdfclown.jada.uml.render.model;
 
@@ -33,11 +51,10 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.function.Failable;
 import org.jspecify.annotations.Nullable;
-import org.pdfclown.common.util.annot.UnmodifiableView;
+import org.pdfclown.common.util.annot.ReadOnly;
 import org.pdfclown.common.util.io.IndentWriter;
 import org.pdfclown.jada.uml.UmlConfig;
 
-// SourceName: nl.talsmasoftware.umldoclet.uml.UMLNode
 /**
  * Part of a UML diagram that can render itself to the diagram by {@linkplain #writeTo(IndentWriter)
  * writing to} an indenting writer. It serves as a reusable base-class for all specific UML nodes.
@@ -56,12 +73,18 @@ public abstract class UmlNode {
     this.parent = parent;
   }
 
+  /**
+   * Adds a child node.
+   */
   public void addChild(UmlNode child) {
     children.add(child);
     child.setParent(this);
   }
 
-  public @UnmodifiableView List<UmlNode> getChildren() {
+  /**
+   * Child nodes.
+   */
+  public @ReadOnly List<UmlNode> getChildren() {
     return unmodifiableList(children);
   }
 
@@ -74,13 +97,16 @@ public abstract class UmlNode {
    *          The type of children to obtain.
    * @return The filtered list of children of this uml node.
    */
-  public <T extends UmlNode> @UnmodifiableView List<T> getChildren(Class<T> type) {
+  public <T extends UmlNode> @ReadOnly List<T> getChildren(Class<T> type) {
     return getChildren().stream()
         .filter(type::isInstance)
         .map(type::cast)
         .collect(Collectors.toUnmodifiableList());
   }
 
+  /**
+   * Parent node.
+   */
   public @Nullable UmlNode getParent() {
     return parent;
   }
@@ -92,6 +118,9 @@ public abstract class UmlNode {
     return getChildren().stream().allMatch(UmlNode::isEmpty);
   }
 
+  /**
+   * Removes child nodes matching the given condition.
+   */
   public boolean removeChildren(Predicate<? super UmlNode> condition) {
     return children.removeIf(condition);
   }
@@ -114,6 +143,9 @@ public abstract class UmlNode {
     }
   }
 
+  /**
+   * Finds the parent matching the given type.
+   */
   protected <U extends UmlNode> Optional<U> findParent(Class<U> nodeType) {
     final Set<UmlNode> traversed = newSetFromMap(new IdentityHashMap<>());
     for (UmlNode parent = getParent();
@@ -125,6 +157,9 @@ public abstract class UmlNode {
     return Optional.empty();
   }
 
+  /**
+   * Configuration.
+   */
   protected UmlConfig getConfig() {
     return findParent(Diagram.class)
         .map(Diagram::getConfig)

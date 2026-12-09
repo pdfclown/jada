@@ -1,5 +1,7 @@
 # Contributing to Jada
 
+<!-- REUSE-IgnoreStart -->
+
 These guidelines are meant to help you contribute to the project in the most pleasant, hassle-free way: if you have any doubt or suggestion about this documentation, don't hesitate to open an issue.
 
 ## Bug reports
@@ -11,7 +13,7 @@ In case the code in the repository doesn't seem to work as expected, please foll
 2. **check if the issue has already been fixed** — try to reproduce it using the latest unreleased codebase, in any of the following alternatives:
 
    - [snapshot artifacts](https://github.com/pdfclown/jada/blob/main/docs/usage.md#snapshot-artifacts) (pre-built)
-   - [source code](https://github.com/pdfclown/jada/blob/main/docs/building.md#setup) (to build): check out the relevant branch (`main` for current development, or `r/`-prefixed (e.g., `r/1.5`) for release maintenance) in the repository and [build it](https://github.com/pdfclown/jada/blob/main/docs/building.md#building) by yourself
+   - [source code](https://github.com/pdfclown/jada/blob/main/docs/building.md#setup) (to build): check out the relevant branch (`main` for current development, or `r/`-prefixed (for example, `r/1.5`) for release maintenance) in the repository and [build it](https://github.com/pdfclown/jada/blob/main/docs/building.md#building) by yourself
 
 3. **isolate the problem** — reduce your case to the bare minimum which still demonstrates the problem (ideally, create a test case)
 
@@ -27,13 +29,13 @@ In case the code in the repository lacks a functionality, please follow these gu
 ## Pull requests
 
 > [!IMPORTANT]
-> Before embarking on any significant pull request (e.g., implementing features, refactoring code, etc.), *please ask first* submitting a feature request with your proposal (otherwise you risk spending a lot of time working on something that the project’s developers might not want to merge into the project...).
+> Before embarking on any significant pull request (for example, implementing features, refactoring code, etc.), *please ask first* submitting a feature request with your proposal (otherwise you risk spending a lot of time working on something that the project’s developers might not want to merge into the project...).
 
 In case you want to contribute improvements to the code in the repository, please follow these guidelines:
 
 1. **set up your fork** — see ["Building"](https://github.com/pdfclown/jada/blob/main/docs/building.md#setup) for step-by-step instructions
 2. in your fork, **create the PR branch** where to commit your changes
-   -  the branch name MUST follow the corresponding [convention](https://github.com/pdfclown/pdfclown-common/blob/main/docs/common/maintenance.md#branches)
+   -  the branch name MUST follow the corresponding [convention](https://github.com/pdfclown/pdfclown-common/blob/main/docs/common/scm.md#branches)
 3. **remain focused in scope** — avoid that your pull request contains unrelated commits
 4. **adhere to the [coding conventions](https://github.com/pdfclown/pdfclown-common/blob/main/docs/common/coding.md)** used throughout the project
 
@@ -55,11 +57,24 @@ In case you want to contribute improvements to the code in the repository, pleas
    ./mvnw clean install -Pfull
    ```
 8. **submit your pull request** — see ["Creating a pull request from a fork"](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-a-pull-request-from-a-fork)
-   - the title of your pull request MUST follow the corresponding [convention](https://github.com/pdfclown/pdfclown-common/blob/main/docs/common/maintenance.md#pull-requests)
+   - the title of your pull request MUST follow the corresponding [convention](https://github.com/pdfclown/pdfclown-common/blob/main/docs/common/scm.md#pull-requests)
+
+### AI-assisted contributions
+
+We welcome contributions created with the help of AI coding tools, provided they follow these rules:
+
+- **Human Accountability** — YOU are responsible for ALL the code you submit:
+  - DO submit reviewed and tested AI-generated code ONLY
+- **Copyright Attribution** — copyright attribution belongs solely to human contributors:
+  - DO NOT list AI tools in file copyright headers, licenses, or API documentation
+- **License Compliance** — YOU are responsible for the legal status of what you submit:
+  - DO ensure that AI-generated code introduces NEITHER third-party licenses incompatible with the project's license NOR proprietary code
+- **Disclosure** — be transparent about the nature of your contribution:
+  - DO disclose substantial AI assistance by adding an `Assisted-by: <Tool Name>` trailer to your commit messages
 
 ## License
 
-By contributing your code, you agree to license your contribution under the [GNU Lesser General Public License (LGPL) version 3.0](https://github.com/pdfclown/jada/blob/main/LICENSE.txt) (`LGPL-3.0-only`).
+By contributing your code, you agree to license your contribution under the [GNU Lesser General Public License v3.0 or later](https://github.com/pdfclown/jada/blob/main/LICENSE.txt) (`LGPL-3.0-or-later`).
 
 By contributing to the documentation, you agree to license your contribution under the [Creative Commons Attribution-ShareAlike 4.0 License](https://github.com/pdfclown/jada/blob/main/LICENSES/CC-BY-SA-4.0.txt) (`CC-BY-SA-4.0`).
 
@@ -68,3 +83,5 @@ By contributing to the documentation, you agree to license your contribution und
 This document was inspired by:
 - [Contributing to Bootstrap](https://github.com/twbs/bootstrap/blob/e170268b3c021cdb2eec09df6f4ae6db3664a21a/.github/CONTRIBUTING.md)
 - [Mermaid Contributing Guide](https://github.com/mermaid-js/mermaid/blob/7b167cf3318766b14011ba4636fa90211015a442/packages/mermaid/src/docs/community/contributing.md)
+
+<!-- REUSE-IgnoreEnd -->

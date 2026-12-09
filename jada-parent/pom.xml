@@ -2,7 +2,7 @@
 <!--
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 -->
 <project
     xmlns="http://maven.apache.org/POM/4.0.0"
@@ -24,12 +24,45 @@
 
   <properties>
     <!--
+      THIRD-PARTY PROPERTIES
+    -->
+    <!-- Enable `source`+`target` javac options (see
+      <https://maven.apache.org/plugins/maven-compiler-plugin/examples/set-compiler-source-and-target.html>)
+
+      NOTE: Modern (9+) javac provides `release` option (see
+      <https://maven.apache.org/plugins/maven-compiler-plugin/examples/set-compiler-release.html>)
+      to enforce source code API compatibility with the Java platform through strict
+      cross-compilation mode, which disallows any access to JDK internals, even if `add-exports`
+      options are explicitly set. Since Jada requires access to those JDK internals, `release`
+      option is not viable, forcing us to fall back to old `source`+`target` options which, in turn,
+      require also `system` option (see `target.jdk.home` property)
+
+      HACK: `maven.compiler.release` is overridden to an arbitrary undefined parameter (`NULL`) in
+      order to force its interpolation to `null`. This is necessary as overriding just to an empty
+      string would cause `maven-javadoc-plugin` (in particular,
+      `AbstractJavadocMojo::getDefaultJavadocApiLink`) to evaluate it as a legit value, failing;
+      conversely, `null` is ignored, as expected.
+      TODO: This bug was reported and fixed (see
+      <https://github.com/apache/maven-javadoc-plugin/issues/1376>); as soon as the next
+      `maven-javadoc-plugin` version (> 3.12.0) is released, revert to empty assignment. -->
+    <maven.compiler.release>${NULL}</maven.compiler.release>
+    <maven.compiler.source>${target.jdk}</maven.compiler.source>
+    <maven.compiler.target>${target.jdk}</maven.compiler.target>
+
+    <!--
+      OVERRIDDEN PROPERTIES
+    -->
+    <lint.Xwarns>-options,-path</lint.Xwarns>
+    <target.jdk>17</target.jdk>
+    <target.jdk.home>${jdk17.home}</target.jdk.home>
+
+    <!--
       CUSTOM PROPERTIES
     -->
-    <!--
-      Automatic module name (JPMS).
-
-      NOTE: Each module MUST define its own unique JPMS name. -->
+    <!-- JDK 17 home - For non-CI environments only (use `settings.xml` file to set its value) -
+      IMPORTANT: DO NOT REMOVE its self-documenting invalid value message -->
+    <jdk17.home>jdk17.home NOT SET (configure it in settings.xml with the path to local installation of JDK 17)</jdk17.home>
+    <!-- Automatic module name (JPMS) - NOTE: Each module MUST define its own unique JPMS name -->
     <projectJpmsName/>
   </properties>
 
@@ -80,13 +113,17 @@
         <plugin>
           <artifactId>maven-compiler-plugin</artifactId>
           <configuration>
-            <!--
-              NOTE: option name|value split <arg>s don't work on IDEA 2025.1 (see
+            <!-- NOTE: Option names and respective values split into separate <arg>s don't work on
+              IDEA 2025.1; single, equal-separated <arg> needed (see
               <https://youtrack.jetbrains.com/issue/IDEA-371005/Maven-Invalid-compiler-parameters-generated-for-multiple-add-exports-in-pom.xml-compilerArgs>) -->
             <compilerArgs>
+              <arg>--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED</arg>
               <arg>--add-exports=jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED</arg>
               <arg>--add-exports=jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED</arg>
               <arg>--add-exports=jdk.javadoc/jdk.javadoc.internal.tool=ALL-UNNAMED</arg>
+              <!-- NOTE: `system` option is required because of `source`+`target` options, as
+                `release` option is NOT applicable due to exports of JDK internals (see here above) -->
+              <arg>--system=${target.jdk.home}</arg>
             </compilerArgs>
           </configuration>
         </plugin>
@@ -94,17 +131,19 @@
         <plugin>
           <artifactId>maven-surefire-plugin</artifactId>
           <configuration>
-            <argLine>--add-exports jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED
-              --add-exports jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED
-              --add-exports jdk.javadoc/jdk.javadoc.internal.tool=ALL-UNNAMED</argLine>
+            <argLine>--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED
+                     --add-exports jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED
+                     --add-exports jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED
+                     --add-exports jdk.javadoc/jdk.javadoc.internal.tool=ALL-UNNAMED</argLine>
           </configuration>
         </plugin>
         <plugin>
           <artifactId>maven-failsafe-plugin</artifactId>
           <configuration>
-            <argLine>--add-exports jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED
-              --add-exports jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED
-              --add-exports jdk.javadoc/jdk.javadoc.internal.tool=ALL-UNNAMED</argLine>
+            <argLine>--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED
+                     --add-exports jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED
+                     --add-exports jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED
+                     --add-exports jdk.javadoc/jdk.javadoc.internal.tool=ALL-UNNAMED</argLine>
           </configuration>
         </plugin>
 
@@ -151,6 +190,8 @@
                 combine.children="append">
               <!-- Internal APIs export for source-code reference -->
               <option>--add-exports</option>
+              <option>jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED</option>
+              <option>--add-exports</option>
               <option>jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED</option>
               <option>--add-exports</option>
               <option>jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED</option>
@@ -174,15 +215,14 @@
             </dependencyLinks>
 
             <offlineLinks>
-              <!--
-                NOTE: While building, the project's Javadoc files are, obviously, not published yet;
-                in order to generate correct cross-reference links between project modules, offline
-                links remap the corresponding online links (`dependencyLinks/link/url`, matched by
-                `offlineLinks/link/url`) to the local path where Javadoc files are generated
-                (`offlineLinks/link/location`). -->
+              <!-- NOTE: While building, the project's Javadoc files are, obviously, not published
+                yet; in order to generate correct cross-reference links between project modules,
+                offline links remap the corresponding online links (`dependencyLinks/link/url`,
+                matched by `offlineLinks/link/url`) to the local path where Javadoc files are
+                generated (`offlineLinks/link/location`) -->
               <link>
                 <url>https://javadoc.io/doc/org.pdfclown/jada-core/${project.version}</url>
-                <location>${rootdir}/jada-core/target/reports/apidocs</location>
+                <location>${maven.multiModuleProjectDirectory}/jada-core/target/reports/apidocs</location>
               </link>
             </offlineLinks>
           </configuration>
@@ -200,8 +240,7 @@
             <configuration>
               <ignoredUsedUndeclaredDependencies
                   combine.children="append">
-                <!--
-                  NOTE: Omitting transitive test dependencies. -->
+                <!-- NOTE: Omitting transitive test dependencies -->
                 <item>org.pdfclown:pdfclown-common-build</item>
                 <item>org.testcontainers</item>
               </ignoredUsedUndeclaredDependencies>

@@ -1,19 +1,20 @@
 /*
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (BiblioTaglet.java) is part of jada-biblio module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
  */
 package org.pdfclown.jada.biblio.taglet;
 
 import static java.util.Objects.requireNonNull;
 import static java.util.Objects.requireNonNullElse;
+import static org.apache.commons.lang3.ArrayUtils.EMPTY_STRING_ARRAY;
 import static org.apache.commons.lang3.StringUtils.isEmpty;
 import static org.apache.commons.lang3.StringUtils.join;
 import static org.apache.commons.lang3.StringUtils.split;
@@ -29,7 +30,7 @@ import javax.lang.model.element.Element;
 import jdk.javadoc.doclet.Doclet;
 import jdk.javadoc.doclet.DocletEnvironment;
 import org.jspecify.annotations.Nullable;
-import org.pdfclown.common.util.annot.InitNonNull;
+import org.pdfclown.common.util.annot.Initializer;
 import org.pdfclown.jada.biblio.BiblioConfig.BiblioEntry;
 import org.pdfclown.jada.biblio.BiblioExtension;
 import org.pdfclown.jada.core.taglet.MainTaglet;
@@ -110,16 +111,14 @@ public abstract class BiblioTaglet extends MainTaglet {
         SEPARATOR__VERSION, PATTERN_GROUP__REF_VERSION, REGEX__SEGMENT,
         PATTERN_GROUP__REF_SECTIONS));
 
-    private static final String[] STR_ARRAY__EMPTY = new String[0];
-
     static BiblioRef of(String value) {
       var m = PATTERN.matcher(value);
       if (!m.matches())
-        throw wrongArg(null, value, "Bibliographic reference INVALID");
+        throw wrongArg("value", value, "Bibliographic reference INVALID");
 
       return new BiblioRef(m.group(PATTERN_GROUP__REF_ID), m.group(PATTERN_GROUP__REF_PART),
           m.group(PATTERN_GROUP__REF_VERSION), requireNonNullElse(split(
-              m.group(PATTERN_GROUP__REF_SECTIONS), SEPARATOR__SECTION), STR_ARRAY__EMPTY));
+              m.group(PATTERN_GROUP__REF_SECTIONS), SEPARATOR__SECTION), EMPTY_STRING_ARRAY));
     }
 
     private final String fullId;
@@ -181,13 +180,15 @@ public abstract class BiblioTaglet extends MainTaglet {
   }
 
   @SuppressWarnings("NotNullFieldNotInitialized")
-  protected @InitNonNull BiblioExtension extension;
+  protected BiblioExtension extension;
 
+  @Initializer
   @Override
   public void init(DocletEnvironment env, Doclet doclet) {
     super.init(env, doclet);
 
-    extension = getConfig().getExtension(BiblioExtension.class);
+    extension = requireNonNull(getConfig().getExtension(BiblioExtension.class),
+        "extensions[BiblioExtension]");
   }
 
   @Override

@@ -1,13 +1,13 @@
 /*
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (SystemConfig.java) is part of jada-core module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
  */
 package org.pdfclown.jada.core.system;
@@ -82,9 +82,11 @@ public abstract class SystemConfig implements SystemObject {
   /**
    * <span class="warning">(For internal use only)</span>
    */
+  @SuppressWarnings("NullAway")
   protected SystemConfig() {
   }
 
+  @SuppressWarnings("this-escape")
   protected SystemConfig(Locale locale, Reporter reporter) {
     this.locale = locale;
 
@@ -238,7 +240,7 @@ public abstract class SystemConfig implements SystemObject {
   public SystemConfig setOutputDirectory(Path value) {
     outputDirectory = normal(value);
     if (!Files.isDirectory(outputDirectory))
-      throw wrongArg(null, value, "\"{}\" NOT FOUND", outputDirectory);
+      throw wrongArg("value", value, "\"{}\" NOT FOUND", outputDirectory);
 
     if (buildDirectory == null) {
       buildDirectory = outputDirectory.getParent();
@@ -278,6 +280,9 @@ public abstract class SystemConfig implements SystemObject {
     return this;
   }
 
+  /**
+   * Creates a logger based on the given reporter.
+   */
   protected Logger creareLogger(Reporter reporter) {
     return new Logger(this, reporter);
   }

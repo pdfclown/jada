@@ -1,17 +1,18 @@
 /*
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (Jada.java) is part of jada-core module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
  */
 package org.pdfclown.jada.core;
 
+import static java.util.Objects.requireNonNull;
 import static java.util.Objects.requireNonNullElse;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.collectingAndThen;
@@ -35,6 +36,7 @@ import static org.pdfclown.common.util.Exceptions.wrongState;
 import static org.pdfclown.common.util.Objects.fqn;
 import static org.pdfclown.common.util.Objects.sqn;
 import static org.pdfclown.common.util.Objects.toStringWithValues;
+import static org.pdfclown.common.util.Objects.type;
 import static org.pdfclown.common.util.Strings.EMPTY;
 import static org.pdfclown.common.util.Strings.EOL;
 import static org.pdfclown.common.util.system.Clis.parseListIncremental;
@@ -81,12 +83,12 @@ import jdk.javadoc.doclet.Reporter;
 import jdk.javadoc.doclet.StandardDoclet;
 import jdk.javadoc.doclet.Taglet;
 import org.greenrobot.eventbus.EventBus;
+import org.joor.Reflect;
 import org.jspecify.annotations.Nullable;
 import org.pdfclown.common.util.ArgumentException;
-import org.pdfclown.common.util.annot.InitNonNull;
+import org.pdfclown.common.util.annot.Initializer;
 import org.pdfclown.common.util.io.PathResource;
 import org.pdfclown.common.util.io.Resource;
-import org.pdfclown.common.util.reflect.Reflects;
 import org.pdfclown.common.util.system.Clis.FileInclusionFilter;
 import org.pdfclown.common.util.system.Clis.ListIncrementalAdapter;
 import org.pdfclown.jada.core.JadaConfig.Attachment;
@@ -182,7 +184,7 @@ import org.pdfclown.jada.core.util.Nameable;
  *           &lt;additionalOptions&gt;
  *             <span style=
 "background-color:yellow;color:black;">&lt;option&gt;-jada-doclet Standard&lt;/option&gt;
- *             &lt;option&gt;-jada-dir ${rootdir}/src/main/javadoc/jada&lt;/option&gt;
+ *             &lt;option&gt;-jada-dir ${maven.multiModuleProjectDirectory}/src/main/javadoc/jada&lt;/option&gt;
  *             &lt;!--
  *               TIP: Uncomment the following option to list all the available options on next
  *               `mvn javadoc` execution.
@@ -335,7 +337,6 @@ public class Jada implements Doclet, JadaComponent {
   private class JadaCandidates implements AutoCloseable {
     private final Map<Class<?>, List<JadaCandidate<?>>> base = new LinkedHashMap<>();
     private final Set<Class<?>> electedTypes = new HashSet<>();
-    private final List<Path> extResourceDirs = new ArrayList<>();
 
     @Override
     public void close() {
@@ -434,7 +435,7 @@ public class Jada implements Doclet, JadaComponent {
         .append(selection != null && selection.contains(component) ? ANGLE_BRACKET_CLOSE : HYPHEN)
         .append(SPACE)
         .append(SQUARE_BRACKET_OPEN)
-        .append(Reflects.<String>call(component, "getName", null, null))
+        .append(Reflect.on(component).call("getName").<String>get())
         .append(SQUARE_BRACKET_CLOSE).append(SPACE)
         .append(fqn(component));
 
@@ -485,17 +486,18 @@ public class Jada implements Doclet, JadaComponent {
   int extWarningCount;
 
   @SuppressWarnings("NotNullFieldNotInitialized")
-  private @InitNonNull Doclet base;
+  private Doclet base;
   private final JadaCandidates candidates = new JadaCandidates();
   @SuppressWarnings("NotNullFieldNotInitialized")
-  private @InitNonNull JadaConfig config;
+  private JadaConfig config;
   @SuppressWarnings("NotNullFieldNotInitialized")
-  private @InitNonNull JadaEnvironment env;
+  private JadaEnvironment env;
   @SuppressWarnings("NotNullFieldNotInitialized")
-  private @InitNonNull EventBus eventBus;
+  private EventBus eventBus;
+  @SuppressWarnings("this-escape")
   private final JadaScriptManager scriptManager = new JadaScriptManager(this);
   @SuppressWarnings("NotNullFieldNotInitialized")
-  private @InitNonNull Set<? extends Option> supportedOptions;
+  private Set<? extends Option> supportedOptions;
 
   public Jada() {
   }
@@ -573,6 +575,7 @@ public class Jada implements Doclet, JadaComponent {
     return getBaseLog().nwarnings;
   }
 
+  @Initializer
   @Override
   public void init(Locale locale, Reporter reporter) {
     Internals.registerComponentName(this);
@@ -689,7 +692,7 @@ public class Jada implements Doclet, JadaComponent {
               $args -> {
                 var dirValue = $args.get(0);
                 Resource dir = parseResource(dirValue);
-                if (dir == null)
+                if (!dir.exists())
                   throw wrongArg("args[0]", dirValue, "Resource directory NOT FOUND");
                 else if (!(dir instanceof PathResource))
                   throw wrongArg("args[0]", dirValue, "Resource directory INVALID");
@@ -707,6 +710,7 @@ public class Jada implements Doclet, JadaComponent {
     eventBus.post(event);
   }
 
+  @Initializer
   @Override
   public final boolean run(DocletEnvironment env) {
     this.env = new JadaEnvironment(env, this);
@@ -811,7 +815,7 @@ public class Jada implements Doclet, JadaComponent {
         .registerOperation(new JadaResourceAttach())
         .registerOperation(new JadaFileProcess());
 
-    config.getOperation(JadaFileProcess.class)
+    requireNonNull(config.getOperation(JadaFileProcess.class), "operations[JadaFileProcess]")
         .addProcessor(new PostTagletProcessor())
         .addProcessor(new PageProcessor())
         .addProcessor(new FileOptimizer());
@@ -887,7 +891,8 @@ public class Jada implements Doclet, JadaComponent {
     if (reporter instanceof Log log)
       return log;
     else
-      throw unexpected("Base log type doesn't extends any of the expected types ({})", Log.class);
+      throw unexpected("log.base", type(reporter),
+          "base log type doesn't extend any of the expected types ({})", Log.class);
   }
 
   private <T> String getCandidatesDescription(Class<T> type) {
@@ -963,15 +968,13 @@ public class Jada implements Doclet, JadaComponent {
     if (!candidates.isDone(Doclet.class)) {
       var baseCandidates = candidates.elect(Doclet.class);
       switch (baseCandidates.size()) {
-        case 0:
-          throw wrongState("No {} candidate available: ensure any implementation is loaded into "
-              + "the classpath", fqn(Doclet.class));
-        case 1:
-          base = baseCandidates.get(0).getBase();
-          break;
-        default:
-          throw wrongState("Multiple {} candidates available: use {} option to choose one",
-              fqn(Doclet.class), OPTION__BASE_DOCLET);
+        case 0 -> throw wrongState(
+            "No {} candidate available: ensure any implementation is loaded into "
+                + "the classpath",
+            fqn(Doclet.class));
+        case 1 -> base = baseCandidates.get(0).getBase();
+        default -> throw wrongState("Multiple {} candidates available: use {} option to choose one",
+            fqn(Doclet.class), OPTION__BASE_DOCLET);
       }
     }
 

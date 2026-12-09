@@ -1,19 +1,37 @@
 /*
+ * Copyright 2016-2026 Talsma ICT
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *        http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+// SPDX-License-Identifier: Apache-2.0
+// Component: UMLDoclet @ 6374a7c
+// SourceName: nl.talsmasoftware.umldoclet.rendering.writers.DelegatingWriter
+
+/*
+  CHANGES TO THE ORIGINAL FILE
+
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (DelegateWriter.java) is part of jada-uml module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
- */
-/*
-  SPDX-FileCopyrightText: 2016-2022 Talsma ICT
 
-  SPDX-License-Identifier: Apache-2.0
+  Changes: adaptation and redesign for Jada.
  */
 package org.pdfclown.jada.uml.internal.util.io;
 
@@ -26,9 +44,8 @@ import java.io.Writer;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import org.pdfclown.common.util.annot.UnmodifiableView;
+import org.pdfclown.common.util.annot.ReadOnly;
 
-// SourceName: nl.talsmasoftware.umldoclet.rendering.writers.DelegatingWriter
 /**
  * Base implementation that delegates writing to one or more delegate writers.
  *
@@ -39,7 +56,7 @@ public class DelegateWriter extends Writer {
   /**
    * The list of {@linkplain Writer delegate writers} to write to.
    */
-  protected final @UnmodifiableView List<Writer> delegates;
+  protected final @ReadOnly List<Writer> delegates;
 
   /**
    * New writer that writes to all the delegates when written to.

@@ -1,24 +1,41 @@
 /*
+ * Copyright 2016-2026 Talsma ICT
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *        http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+// SPDX-License-Identifier: Apache-2.0
+// Component: UMLDoclet @ 6374a7c
+// SourceName: nl.talsmasoftware.umldoclet.uml.DiagramTest
+
+/*
+  CHANGES TO THE ORIGINAL FILE
+
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (DiagramTest.java) is part of jada-uml module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
- */
-/*
-  SPDX-FileCopyrightText: 2016-2022 Talsma ICT
 
-  SPDX-License-Identifier: Apache-2.0
+  Changes: adaptation and redesign for Jada.
  */
 package org.pdfclown.jada.uml.render.model;
 
 import static java.util.Arrays.asList;
-import static java.util.Collections.singletonList;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
@@ -37,6 +54,7 @@ import java.io.IOException;
 import java.io.StringWriter;
 import java.nio.file.Path;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -48,7 +66,6 @@ import org.pdfclown.jada.uml.UmlConfig;
 import org.pdfclown.jada.uml.UmlConfig.ImageConfig;
 import org.pdfclown.jada.uml.__test.BaseTest;
 
-// SourceName: nl.talsmasoftware.umldoclet.uml.DiagramTest
 /**
  * @author Sjoerd Talsma (original implementation)
  * @author Stefano Chizzolini (adaptation and redesign for Jada)
@@ -78,7 +95,7 @@ class DiagramTest extends BaseTest {
   @Test
   void _customBackgroundcolor() throws IOException {
     when(config.getPlantumlCustomDirectives())
-        .thenReturn(singletonList("skinparam backgroundcolor green"));
+        .thenReturn(List.of("skinparam backgroundcolor green"));
     var output = new StringWriter();
     var testDiagram = new TestDiagram(config,
         Path.of("target/test-classes/custom-directive.puml"));
@@ -93,7 +110,7 @@ class DiagramTest extends BaseTest {
   @Test
   void _customDirective() throws IOException {
     when(config.getPlantumlCustomDirectives())
-        .thenReturn(singletonList("skinparam handwritten true"));
+        .thenReturn(List.of("skinparam handwritten true"));
     var output = new StringWriter();
     var testDiagram = new TestDiagram(config,
         Path.of("target/test-classes/custom-directive.puml"));

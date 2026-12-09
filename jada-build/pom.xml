@@ -2,7 +2,7 @@
 <!--
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 -->
 <project
     xmlns="http://maven.apache.org/POM/4.0.0"
@@ -28,7 +28,6 @@
       OVERRIDDEN PROPERTIES
     -->
     <projectJpmsName>org.pdfclown.jada.build</projectJpmsName>
-    <rootdir>${project.basedir}/..</rootdir>
 
     <!--
       VERSIONS
@@ -82,9 +81,8 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-dependency-plugin</artifactId>
         <configuration>
-          <!--
-            NOTE: Dependencies are declared for use by consuming artifacts, no matter whether they
-            are locally unused. -->
+          <!-- NOTE: Dependencies are declared for use by consuming artifacts, no matter whether
+            they are locally unused -->
           <ignoredUnusedDeclaredDependencies>*</ignoredUnusedDeclaredDependencies>
         </configuration>
       </plugin>

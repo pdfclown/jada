@@ -7,6 +7,25 @@ This document describes how to set up your development environment to build and 
 ## Prerequisites
 
 - [Prerequisites](https://github.com/pdfclown/pdfclown-common/blob/main/docs/common/building.md#prerequisites) < pdfClown.org
+- **JDK 17 location**
+
+  In order to enable mandatory strict cross-compilation (see `system` javac option), the location of JDK 17 MUST be defined via `jdk17.home` property in Maven [`settings.xml`](https://maven.apache.org/settings.html) file, like this:
+
+  ```xml
+  <settings>
+    <profiles>
+      <profile>
+        <id>jdk-homes</id>
+        <properties>
+          <jdk17.home>/path/to/jdk17</jdk17.home>
+        </properties>
+      </profile>
+    </profiles>
+    <activeProfiles>
+      <activeProfile>jdk-homes</activeProfile>
+    </activeProfiles>
+  </settings>
+  ```
 
 ## Setup
 
@@ -16,7 +35,7 @@ This document describes how to set up your development environment to build and 
 
 ## Building
 
-See [Building](https://github.com/pdfclown/pdfclown-common/blob/main/docs/common/building.md#building) < pdfClown.org
+See [Building](https://github.com/pdfclown/pdfclown-common/blob/main/docs/common/building.md#building-1) < pdfClown.org
 
 ## Debugging
 

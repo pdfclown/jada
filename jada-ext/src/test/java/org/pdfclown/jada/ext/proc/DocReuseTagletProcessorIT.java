@@ -1,13 +1,13 @@
 /*
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (DocReuseTagletProcessorIT.java) is part of jada-ext module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
  */
 package org.pdfclown.jada.ext.proc;
@@ -15,7 +15,7 @@ package org.pdfclown.jada.ext.proc;
 import static java.nio.file.Files.exists;
 import static org.apache.commons.io.file.PathUtils.touch;
 import static org.mockito.Mockito.when;
-import static org.pdfclown.common.build.test.assertion.Verifiers.VERIFIER__FILE;
+import static org.pdfclown.common.build.test.assertion.Verifiers.FILE;
 import static org.pdfclown.common.util.Chars.DOT;
 import static org.pdfclown.common.util.Strings.EMPTY;
 import static org.pdfclown.common.util.io.Files.FILE_EXTENSION__JAVA;
@@ -51,6 +51,19 @@ class DocReuseTagletProcessorIT extends BaseIT {
   }
 
   /**
+   * Simulates the first run over a code base, when no time threshold is set yet; consequently, all
+   * source files are expected to be processed.
+   */
+  @Test
+  void main__withoutTimeThreshold() throws IOException {
+    SrcFileProcess process = prepareTest(
+        Main.class,
+        false /* timeThresholdInitialized */);
+
+    verifyFileTree(process);
+  }
+
+  /**
    * Simulates a subsequent run over a code base, when the time threshold is already set;
    * consequently, only changed source files (that is, those younger than the threshold) are
    * expected to be processed.
@@ -69,19 +82,6 @@ class DocReuseTagletProcessorIT extends BaseIT {
       touch(classAFile);
     } else
       throw new FileNotFoundException(classAFile.toString());
-
-    verifyFileTree(process);
-  }
-
-  /**
-   * Simulates the first run over a code base, when no time threshold is set yet; consequently, all
-   * source files are expected to be processed.
-   */
-  @Test
-  void main__withoutTimeThreshold() throws IOException {
-    SrcFileProcess process = prepareTest(
-        Main.class,
-        false /* timeThresholdInitialized */);
 
     verifyFileTree(process);
   }
@@ -116,6 +116,6 @@ class DocReuseTagletProcessorIT extends BaseIT {
   private void verifyFileTree(SrcFileProcess process) {
     process.run();
 
-    VERIFIER__FILE.verify(process.getConfig().getBuildDirectory());
+    FILE.verify(process.getConfig().getBuildDirectory());
   }
 }

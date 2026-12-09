@@ -1,35 +1,56 @@
 /*
+ * Copyright 2016-2026 Talsma ICT
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *        http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+// SPDX-License-Identifier: Apache-2.0
+// Component: UMLDoclet @ 6374a7c
+// SourceName: nl.talsmasoftware.umldoclet.uml.Type
+
+/*
+  CHANGES TO THE ORIGINAL FILE
+
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (Type.java) is part of jada-uml module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
- */
-/*
-  SPDX-FileCopyrightText: 2016-2022 Talsma ICT
 
-  SPDX-License-Identifier: Apache-2.0
+  Changes: adaptation and redesign for Jada.
  */
 package org.pdfclown.jada.uml.render.model;
 
-import static java.util.Locale.ENGLISH;
 import static java.util.Objects.requireNonNull;
 import static org.pdfclown.common.util.Chars.DOT;
+import static org.pdfclown.common.util.Chars.SPACE;
+import static org.pdfclown.common.util.Chars.UNDERSCORE;
+import static org.pdfclown.common.util.Strings.lcase;
 
 import java.io.IOException;
 import java.util.Collection;
 import org.jspecify.annotations.Nullable;
-import org.pdfclown.common.util.annot.LazyNonNull;
+import org.pdfclown.common.util.annot.MonotonicNonNull;
 import org.pdfclown.common.util.io.IndentWriter;
 import org.pdfclown.jada.uml.UmlConfig.TypeMode;
 
-// SourceName: nl.talsmasoftware.umldoclet.uml.Type
 /**
+ * Type.
+ *
  * @author Sjoerd Talsma (original implementation)
  * @author Stefano Chizzolini (adaptation and redesign for Jada)
  */
@@ -47,8 +68,11 @@ public class Type extends UmlNode {
     ABSTRACT_CLASS,
     CLASS;
 
+    /**
+     * Generates the UML representation of this classification.
+     */
     public String toUml() {
-      return name().toLowerCase(ENGLISH).replace('_', ' ');
+      return lcase(name()).replace(UNDERSCORE, SPACE);
     }
   }
 
@@ -60,12 +84,14 @@ public class Type extends UmlNode {
   private boolean deprecated;
   // SourceName: includePackagename
   private boolean packageNameInclusive;
-  private @LazyNonNull @Nullable Link link;
+  private @MonotonicNonNull @Nullable Link link;
 
+  @SuppressWarnings("this-escape")
   public Type(Namespace namespace, Classification classification, TypeName name) {
     this(namespace, classification, name, false, false, null);
   }
 
+  @SuppressWarnings("this-escape")
   private Type(Namespace namespace, Classification classification, TypeName name,
       boolean deprecated, boolean packageNameInclusive,
       @Nullable Collection<? extends UmlNode> children) {
@@ -87,15 +113,21 @@ public class Type extends UmlNode {
    * no-parameter signature implies a reading accessor (getter), whilst in this case it is actually
    * the opposite!).
    */
+  /**
+   * Marks this type as deprecated.
+   */
   public Type deprecate() {
     deprecated = true;
     return this;
   }
 
+  /**
+   * @implNote Marked as final to enforce equivalence symmetry.
+   */
   @Override
-  public boolean equals(Object o) {
-    return this == o || (o != null && this.getClass() == o.getClass()
-        && this.name.equals(((Type) o).name));
+  public final boolean equals(@Nullable Object o) {
+    return this == o || (o instanceof Type that
+        && this.name.equals(that.name));
   }
 
   public Classification getClassfication() {
@@ -104,26 +136,36 @@ public class Type extends UmlNode {
 
   // SourceName: getModulename
   /**
-   * @return (empty means unnamed module)
+   * Module name.
+   *
+   * @return Empty, if unnamed module.
    */
   public String getModuleName() {
     return namespace.getModuleName();
   }
 
+  /**
+   * Type name.
+   */
   public TypeName getName() {
     return name;
   }
 
   // SourceName: getPackagename
   /**
-   * @return (empty means default package)
+   * Package name.
+   *
+   * @return Empty, if default package.
    */
   public String getPackageName() {
     return namespace.getName();
   }
 
+  /**
+   * @implNote Marked as final to enforce equivalence symmetry.
+   */
   @Override
-  public int hashCode() {
+  public final int hashCode() {
     return name.hashCode();
   }
 
@@ -133,6 +175,7 @@ public class Type extends UmlNode {
   }
 
   /**
+   * Updates generic type variables.
    */
   public void updateGenericTypeVariables(@Nullable TypeName name) {
     if (name != null && name.getQualifiedName().equals(this.name.getQualifiedName())) {

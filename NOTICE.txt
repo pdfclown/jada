@@ -1,21 +1,17 @@
 Jada <https://github.com/pdfclown/jada>
-Copyright 2025-2026 Stefano Chizzolini and others
-License LGPL-3.0-only <https://spdx.org/licenses/LGPL-3.0-only>
+Copyright 2025-2026 Stefano Chizzolini and contributors
 
+This product includes source code derived from third-party projects. The
+attribution notices of those projects are reproduced below, omitting parts that
+relate to code not included in this product. For a comprehensive list of
+third-party attributions, including those outside the legal requirements of the
+Apache License, see `THIRD-PARTY-NOTICES.txt`.
 
-This product reuses source code from third-party projects [1]:
+Resources Optimizer Maven Plugin
+Copyright PrimeFaces Extensions
 
-Resources Optimizer Maven Plugin <https://github.com/primefaces-extensions/resources-optimizer-maven-plugin>
-Copyright 2011-2015 PrimeFaces Extensions
-License Apache-2.0 <https://spdx.org/licenses/Apache-2.0>
+PlantUML
+2009-2024 Arnaud Roques
 
-UMLDoclet <https://github.com/talsma-ict/umldoclet>
-Copyright 2016-2022 Talsma ICT
-License Apache-2.0 <https://spdx.org/licenses/Apache-2.0>
-
-YUI Compressor <https://github.com/yui/yuicompressor/>
-Copyright 2013 Yahoo! Inc.
-License YUI Compressor Copyright License Agreement (BSD License) <https://github.com/yui/yuicompressor/blob/cf0497e53fffe4ddbd50e71518c40e0c07d120de/LICENSE.TXT>
-
----
-[1] Traceable via SPDX tags (glob: SPDX-*CopyrightText:*)
+UMLDoclet
+Copyright 2016-2026 Talsma ICT

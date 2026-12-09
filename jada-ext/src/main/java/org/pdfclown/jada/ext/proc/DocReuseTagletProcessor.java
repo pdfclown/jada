@@ -1,19 +1,20 @@
 /*
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (DocReuseTagletProcessor.java) is part of jada-ext module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
  */
 package org.pdfclown.jada.ext.proc;
 
 import static java.lang.Math.min;
 import static java.nio.file.Files.exists;
+import static java.util.Objects.requireNonNull;
 import static org.apache.commons.io.file.PathUtils.touch;
 import static org.apache.commons.lang3.StringUtils.indexOfAny;
 import static org.pdfclown.common.util.Chars.COLON;
@@ -32,7 +33,7 @@ import static org.pdfclown.common.util.Objects.anyThat;
 import static org.pdfclown.common.util.Objects.found;
 import static org.pdfclown.common.util.Objects.sfqnd;
 import static org.pdfclown.common.util.Objects.textLiteral;
-import static org.pdfclown.common.util.Objects.typeOf;
+import static org.pdfclown.common.util.Objects.type;
 import static org.pdfclown.common.util.Strings.EMPTY;
 import static org.pdfclown.common.util.Strings.S;
 import static org.pdfclown.common.util.Strings.STR_LENGTH;
@@ -73,8 +74,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.tools.Diagnostic.Kind;
 import org.jspecify.annotations.Nullable;
-import org.pdfclown.common.util.annot.Derived;
-import org.pdfclown.common.util.annot.InitNonNull;
+import org.pdfclown.common.util.annot.Initializer;
 import org.pdfclown.jada.core.system.SystemConfig;
 import org.pdfclown.jada.core.system.proc.FileProcess;
 import org.pdfclown.jada.core.system.proc.src.JavaProcessor;
@@ -168,10 +168,9 @@ public class DocReuseTagletProcessor extends JavaProcessor {
      *         {@linkplain CompilationUnit compilation unit}), or its parent.
      */
     private static Node base(Node node) {
-      return node instanceof TypeDeclaration || node instanceof CompilationUnit
-          ? node
-          : node.getParentNode().orElseThrow(() -> unexpected(node,
-              "{} not handled as source container type", typeOf(node)));
+      return node instanceof TypeDeclaration || node instanceof CompilationUnit ? node
+          : node.getParentNode().orElseThrow(() -> unexpected("node", type(node),
+              "NOT HANDLED as source container type"));
     }
 
     /**
@@ -229,7 +228,7 @@ public class DocReuseTagletProcessor extends JavaProcessor {
       }
 
       // [Link resolution 4] Package-level type (simple name; package scope).
-      Path path = file.getParent().resolve(linkPart + FILE_EXTENSION__JAVA);
+      Path path = requireNonNull(file.getParent()).resolve(linkPart + FILE_EXTENSION__JAVA);
       if (exists(path))
         return compilationUnit.getPackageDeclaration()
             .map($$ -> $$.getNameAsString() + DOT).orElse(EMPTY) + link;
@@ -239,6 +238,9 @@ public class DocReuseTagletProcessor extends JavaProcessor {
     }
 
     private final Node element;
+    /**
+     * Source file.
+     */
     private final Path file;
     /**
      * Fragment content for reuse within the {@linkplain #getBase() source container}.
@@ -251,7 +253,9 @@ public class DocReuseTagletProcessor extends JavaProcessor {
      */
     private final String sourceContent;
 
-    @Derived
+    /*
+     * DERIVED FIELDS
+     */
     private transient @Nullable Node base;
     /**
      * Fragment content for reuse outside the {@linkplain #getBase() source container}.
@@ -261,11 +265,8 @@ public class DocReuseTagletProcessor extends JavaProcessor {
      * names for reuse outside the source container.
      * </p>
      */
-    @Derived
     private transient @Nullable String content;
-    @Derived
     private transient @Nullable String normalContent;
-    @Derived
     private transient @Nullable String normalSourceContent;
 
     Fragment(Path file, Node element, String sourceContent) {
@@ -353,13 +354,6 @@ public class DocReuseTagletProcessor extends JavaProcessor {
     }
 
     /**
-     * Source file.
-     */
-    public Path getFile() {
-      return file;
-    }
-
-    /**
      * Gets whether another node belongs to the same source container as this one.
      */
     public boolean isSameBase(@Nullable Node other) {
@@ -425,7 +419,7 @@ public class DocReuseTagletProcessor extends JavaProcessor {
 
   private final Map<String, Fragment> fragments = new HashMap<>();
   @SuppressWarnings("NotNullFieldNotInitialized")
-  private @InitNonNull Path thresholdFile;
+  private Path thresholdFile;
   private long thresholdFileTime;
   private final Set<Path> unsolvedFragmentFiles = new LinkedHashSet<>();
   private final Set<String> unsolvedFragmentKeys = new TreeSet<>();
@@ -460,6 +454,7 @@ public class DocReuseTagletProcessor extends JavaProcessor {
     return -1_000;
   }
 
+  @Initializer
   @Override
   public void init(SystemConfig config) {
     super.init(config);
@@ -538,280 +533,268 @@ public class DocReuseTagletProcessor extends JavaProcessor {
       while (tagMatcher.find()) {
         String tagName = inlineTagName(tagMatcher);
         String tagValue = inlineTagValue(tagMatcher);
-        switch (tagValue) {
-          // Fragment end tag.
-          case PSEUDO_KEY__END: {
-            if (!tagName.equals(c.lastTagName))
-              throw runtime("@{} end tag INVALID at {}: {}",
-                  tagName, fragmentLocation($), c.lastTagName != null
-                      ? "@" + c.lastTagName + " tag expected"
-                      : "@" + tagName + " begin tag missing");
+        // Fragment end tag?
+        if (tagValue.equals(PSEUDO_KEY__END)) {
+          if (!tagName.equals(c.lastTagName))
+            throw runtime("@{} end tag INVALID at {}: {}",
+                tagName, fragmentLocation($), c.lastTagName != null
+                    ? "@" + c.lastTagName + " tag expected"
+                    : "@" + tagName + " begin tag missing");
 
-            String tagFragmentContent = c.commentContent.substring(c.lastFragmentBegin,
-                tagMatcher.start());
-            switch (tagName) {
-              case DocTaglet.NAME: {
-                assert c.lastFragmentKey != null;
+          String tagFragmentContent = c.commentContent.substring(c.lastFragmentBegin,
+              tagMatcher.start());
+          switch (tagName) {
+            case DocTaglet.NAME -> {
+              requireNonNull(c.lastFragmentKey);
 
-                // Store the fragment for later use by @jada.reuseDoc tags!
-                storeFragment(c.lastFragmentKey, tagFragmentContent, $, file, c);
-                break;
-              }
-              case ReuseDocTaglet.NAME: {
-                assert c.fragment != null;
-
-                // Tag fragment needs update?
-                if (!c.fragment.isSameContent(tagFragmentContent, $)) {
-                  c.out
-                      // Content BEFORE the end tag.
-                      .append(c.commentContent, c.inputStart, c.lastFragmentBegin)
-                      // @jada.reuseDoc content (update).
-                      .append(c.fragment.getContent($))
-                      // @jada.reuseDoc end tag.
-                      .append(tagMatcher.group());
-                  c.inputStart = tagMatcher.end();
-
-                  assert c.lastFragmentKey != null;
-
-                  logFragmentEvent(Kind.NOTE, tagName, c.lastFragmentKey, "UPDATED", $);
-                }
-                break;
-              }
-              default:
-                throw unexpectedTag(tagName);
+              // Store the fragment for later use by @jada.reuseDoc tags!
+              storeFragment(c.lastFragmentKey, tagFragmentContent, $, file, c);
             }
-            c.lastTagName = null;
-            c.lastFragmentKey = null;
-            c.lastFragmentBegin = -1;
-            c.fragment = null;
-            break;
+            case ReuseDocTaglet.NAME -> {
+              requireNonNull(c.fragment);
+
+              // Tag fragment needs update?
+              if (!c.fragment.isSameContent(tagFragmentContent, $)) {
+                c.out
+                    // Content BEFORE the end tag.
+                    .append(c.commentContent, c.inputStart, c.lastFragmentBegin)
+                    // @jada.reuseDoc content (update).
+                    .append(c.fragment.getContent($))
+                    // @jada.reuseDoc end tag.
+                    .append(tagMatcher.group());
+                c.inputStart = tagMatcher.end();
+
+                logFragmentEvent(Kind.NOTE, tagName, requireNonNull(c.lastFragmentKey), "UPDATED",
+                    $);
+              }
+            }
+            default -> throw unexpectedTag(tagName);
           }
-          // Fragment begin tag.
-          default: {
-            // Fragment end tag missing (unbalanced tags)?
-            if (c.lastFragmentKey != null) {
-              normalizeTag(tagMatcher.start(), $, file, c);
+          c.lastTagName = null;
+          c.lastFragmentKey = null;
+          c.lastFragmentBegin = -1;
+          c.fragment = null;
+        }
+        // Fragment begin tag.
+        else {
+          // Fragment end tag missing (unbalanced tags)?
+          if (c.lastFragmentKey != null) {
+            normalizeTag(tagMatcher.start(), $, file, c);
+          }
+
+          // Fragment key resolution.
+          final String fragmentKey;
+          final Path fragmentFile;
+          fragmentKeySwitch: switch (tagName) {
+            // Source key.
+            case DocTaglet.NAME -> {
+              if (!tagValue.isEmpty() && tagValue.charAt(0) == COLON)
+                throw runtime("{}: @{} with INVALID local key {} (colon prefix NOT ALLOWED)",
+                    file, DocTaglet.NAME, textLiteral(tagValue));
+
+              fragmentKey = fragmentRef($) + (!tagValue.isEmpty() ? COLON + tagValue : EMPTY);
+              fragmentFile = null;
             }
+            // Target key.
+            case ReuseDocTaglet.NAME -> {
+              /*
+               * Element name (that is, reference to the Javadoc comment associated to a syntactic
+               * element, such as a type or a type member).
+               *
+               * Corresponds to `tagValue` without `localKey` (for example, if `tagValue` is
+               * "MyClass:myId", `elementKey` is "MyClass").
+               */
+              String elementKey;
+              /*
+               * Fragment local identifier.
+               *
+               * Corresponds to the trailing part of `tagValue`, prefixed by colon (for example, if
+               * `tagValue` is "MyClass:myId", `localKey` is ":myId").
+               */
+              String localKey;
+              {
+                int localKeySeparatorIndex = indexOfElse(tagValue, COLON, STR_LENGTH);
+                elementKey = tagValue.substring(0, localKeySeparatorIndex);
+                localKey = tagValue.substring(localKeySeparatorIndex);
+              }
 
-            // Fragment key resolution.
-            final String fragmentKey;
-            final Path fragmentFile;
-            fragmentKeySwitch: switch (tagName) {
-              // Source key.
-              case DocTaglet.NAME:
-                if (!tagValue.isEmpty() && tagValue.charAt(0) == COLON)
-                  throw runtime("{}: @{} with INVALID local key {} (colon prefix NOT ALLOWED)",
-                      file, DocTaglet.NAME, textLiteral(tagValue));
-
-                fragmentKey = fragmentRef($) + (!tagValue.isEmpty() ? COLON + tagValue : EMPTY);
-                fragmentFile = null;
-                break;
-              // Target key.
-              case ReuseDocTaglet.NAME: {
-                /*
-                 * Element name (that is, reference to the Javadoc comment associated to a syntactic
-                 * element, such as a type or a type member).
-                 *
-                 * Corresponds to `tagValue` without `localKey` (for example, if `tagValue` is
-                 * "MyClass:myId", `elementKey` is "MyClass").
-                 */
-                String elementKey;
-                /*
-                 * Fragment local identifier.
-                 *
-                 * Corresponds to the trailing part of `tagValue`, prefixed by colon (for example,
-                 * if `tagValue` is "MyClass:myId", `localKey` is ":myId").
-                 */
-                String localKey;
-                {
-                  int localKeySeparatorIndex = indexOfElse(tagValue, COLON, STR_LENGTH);
-                  elementKey = tagValue.substring(0, localKeySeparatorIndex);
-                  localKey = tagValue.substring(localKeySeparatorIndex);
-                }
-
-                int elementKeyPartSeparatorIndex = min(indexOfElse(elementKey, DOT, STR_LENGTH),
-                    indexOfElse(elementKey, HASH, STR_LENGTH));
-                String elementKeyPart = elementKey.substring(0, elementKeyPartSeparatorIndex);
-                var ownMember = false /*
-                                       * Whether the key part represents a type's own member (field
-                                       * or callable, NOT inner type)
-                                       */;
-                if (elementKeyPart.isEmpty()) {
-                  if (elementKey.isEmpty()) {
-                    /*
-                     * [Name resolution 0] Local callable member overload.
-                     *
-                     * NOTE: Implicit element key is applicable to callable member overloads only.
-                     */
-                    if ($ instanceof CallableDeclaration) {
-                      fragmentKey = fragmentRef($) + localKey;
-                      fragmentFile = null;
-                      break;
-                    } else
-                      throw runtime("""
-                          {}: @{} with implicit element key (valid only within callable member \
-                          overloads)""", file, ReuseDocTaglet.NAME);
-                  }
-                  // HASH prefix (local member)?
-                  else if (elementKey.charAt(0) == HASH) {
-                    ownMember = true;
-                    elementKeyPartSeparatorIndex = indexOfElse(elementKey, DOT, 1, STR_LENGTH);
-                    elementKeyPart = elementKey.substring(1, elementKeyPartSeparatorIndex);
-                  }
-                  // DOT prefix.
-                  else
+              int elementKeyPartSeparatorIndex = min(indexOfElse(elementKey, DOT, STR_LENGTH),
+                  indexOfElse(elementKey, HASH, STR_LENGTH));
+              String elementKeyPart = elementKey.substring(0, elementKeyPartSeparatorIndex);
+              var ownMember = false /*
+                                     * Whether the key part represents a type's own member (field or
+                                     * callable, NOT inner type)
+                                     */;
+              if (elementKeyPart.isEmpty()) {
+                if (elementKey.isEmpty()) {
+                  /*
+                   * [Name resolution 0] Local callable member overload.
+                   *
+                   * NOTE: Implicit element key is applicable to callable member overloads only.
+                   */
+                  if ($ instanceof CallableDeclaration) {
+                    fragmentKey = fragmentRef($) + localKey;
+                    fragmentFile = null;
+                    break;
+                  } else
                     throw runtime("""
-                        {}: @{} with INVALID reference key {} (dot prefix NOT ALLOWED)""", file,
-                        ReuseDocTaglet.NAME, textLiteral(tagValue));
+                        {}: @{} with implicit element key (valid only within callable member \
+                        overloads)""", file, ReuseDocTaglet.NAME);
                 }
-
-                var callable = false;
-                if (ownMember) {
-                  int callableMemberParamsSeparatorIndex =
-                      elementKeyPart.indexOf(ROUND_BRACKET_OPEN);
-                  // Callable member?
-                  if (found(callableMemberParamsSeparatorIndex)) {
-                    /*
-                     * NOTE: Callable member references are expected to be terminal (that is, they
-                     * MUST end `elementKey`), to end with ')', and to represent parameters with
-                     * '*'.
-                     */
-                    if (!elementKey.endsWith(elementKeyPart)
-                        || elementKeyPart.charAt(elementKeyPart.length() - 1) != ROUND_BRACKET_CLOSE
-                        || !elementKeyPart.substring(callableMemberParamsSeparatorIndex + 1,
-                            elementKeyPart.length() - 1).equals(S + STAR))
-                      throw runtime("""
-                          {}: {} reference to callable member MALFORMED (should be "{}(*)")""",
-                          file, textLiteral(elementKeyPart),
-                          elementKeyPart.substring(0, callableMemberParamsSeparatorIndex));
-
-                    callable = true;
-                    elementKeyPart = elementKeyPart.substring(0,
-                        callableMemberParamsSeparatorIndex);
-                  }
+                // HASH prefix (local member)?
+                else if (elementKey.charAt(0) == HASH) {
+                  ownMember = true;
+                  elementKeyPartSeparatorIndex = indexOfElse(elementKey, DOT, 1, STR_LENGTH);
+                  elementKeyPart = elementKey.substring(1, elementKeyPartSeparatorIndex);
                 }
+                // DOT prefix.
+                else
+                  throw runtime("""
+                      {}: @{} with INVALID reference key {} (dot prefix NOT ALLOWED)""", file,
+                      ReuseDocTaglet.NAME, textLiteral(tagValue));
+              }
 
-                // [Name resolution 1] Local member (simple name; class scope).
-                {
-                  TypeDeclaration<?> containerNode = null;
-                  if ($ instanceof TypeDeclaration) {
-                    // [Name resolution 1.1] Child member.
-                    containerNode = (TypeDeclaration<?>) $;
-                  } else if ($ instanceof BodyDeclaration) {
-                    // [Name resolution 1.2] Sibling member.
-                    containerNode = (TypeDeclaration<?>) $.getParentNode().orElseThrow();
-                  } else if (callable)
-                    throw unexpected(typeOf($), """
-                        {}: structure UNEXPECTED as context of callable member reference \
-                        "{}(*)\"""", file, elementKeyPart);
+              var callable = false;
+              if (ownMember) {
+                int callableMemberParamsSeparatorIndex =
+                    elementKeyPart.indexOf(ROUND_BRACKET_OPEN);
+                // Callable member?
+                if (found(callableMemberParamsSeparatorIndex)) {
+                  /*
+                   * NOTE: Callable member references are expected to be terminal (that is, they
+                   * MUST end `elementKey`), to end with ')', and to represent parameters with '*'.
+                   */
+                  if (!elementKey.endsWith(elementKeyPart)
+                      || elementKeyPart.charAt(elementKeyPart.length() - 1) != ROUND_BRACKET_CLOSE
+                      || !elementKeyPart.substring(callableMemberParamsSeparatorIndex + 1,
+                          elementKeyPart.length() - 1).equals(S + STAR))
+                    throw runtime("""
+                        {}: {} reference to callable member MALFORMED (should be "{}(*)")""",
+                        file, textLiteral(elementKeyPart),
+                        elementKeyPart.substring(0, callableMemberParamsSeparatorIndex));
 
-                  if (containerNode != null) {
-                    for (var member : containerNode.getMembers()) {
-                      if (member instanceof NodeWithJavadoc) {
-                        NodeWithSimpleName<?> namedNode;
-                        if (member instanceof NodeWithSimpleName<?> nodeWithSimpleName) {
-                          if ((!callable == member instanceof CallableDeclaration)
-                              || (!callable && ownMember)) {
-                            continue;
-                          }
+                  callable = true;
+                  elementKeyPart = elementKeyPart.substring(0,
+                      callableMemberParamsSeparatorIndex);
+                }
+              }
 
-                          namedNode = nodeWithSimpleName;
-                        } else if (member instanceof FieldDeclaration fieldDeclaration) {
-                          if (callable || !ownMember) {
-                            continue;
-                          }
+              // [Name resolution 1] Local member (simple name; class scope).
+              {
+                TypeDeclaration<?> containerNode = null;
+                if ($ instanceof TypeDeclaration<?> d) {
+                  // [Name resolution 1.1] Child member.
+                  containerNode = d;
+                } else if ($ instanceof BodyDeclaration) {
+                  // [Name resolution 1.2] Sibling member.
+                  containerNode = (TypeDeclaration<?>) $.getParentNode().orElseThrow();
+                } else if (callable)
+                  throw unexpected("node", type($), "as context of callable member reference "
+                      + "\"{}(*)\" in {}", elementKeyPart, file);
 
-                          namedNode = fieldDeclaration.getVariable(0);
-                        } else {
+                if (containerNode != null) {
+                  for (var member : containerNode.getMembers()) {
+                    if (member instanceof NodeWithJavadoc) {
+                      NodeWithSimpleName<?> namedNode;
+                      if (member instanceof NodeWithSimpleName<?> nodeWithSimpleName) {
+                        if ((!callable == member instanceof CallableDeclaration)
+                            || (!callable && ownMember)) {
                           continue;
                         }
 
-                        if (namedNode.getNameAsString().equals(elementKeyPart)) {
-                          fragmentKey = fragmentRef((Node) namedNode)
-                              + elementKey.substring(elementKeyPartSeparatorIndex) + localKey;
-                          fragmentFile = null;
-                          break fragmentKeySwitch;
+                        namedNode = nodeWithSimpleName;
+                      } else if (member instanceof FieldDeclaration fieldDeclaration) {
+                        if (callable || !ownMember) {
+                          continue;
                         }
+
+                        namedNode = fieldDeclaration.getVariable(0);
+                      } else {
+                        continue;
+                      }
+
+                      if (namedNode.getNameAsString().equals(elementKeyPart)) {
+                        fragmentKey = fragmentRef((Node) namedNode)
+                            + elementKey.substring(elementKeyPartSeparatorIndex) + localKey;
+                        fragmentFile = null;
+                        break fragmentKeySwitch;
                       }
                     }
                   }
-                  if (ownMember)
-                    throw runtime("{}: member \"{}(*)\" NOT FOUND{}", file, elementKeyPart,
-                        toElse(containerNode, $$ -> " inside " + fragmentLocation($$), EMPTY));
                 }
+                if (ownMember)
+                  throw runtime("{}: member \"{}(*)\" NOT FOUND{}", file, elementKeyPart,
+                      toElse(containerNode, $$ -> " inside " + fragmentLocation($$), EMPTY));
+              }
 
-                // [Name resolution 2] Import (simple name; module scope).
-                for (var import_ : content.getImports()) {
-                  if (import_.getName().getId().equals(elementKeyPart)) {
-                    fragmentKey = import_.getName().getQualifier().orElseThrow().toString()
-                        + DOT + tagValue;
-                    fragmentFile = resolveFragmentFile(fragmentKey, baseDir, file);
-                    break fragmentKeySwitch;
-                  }
+              // [Name resolution 2] Import (simple name; module scope).
+              for (var import_ : content.getImports()) {
+                if (import_.getName().getId().equals(elementKeyPart)) {
+                  fragmentKey = import_.getName().getQualifier().orElseThrow().toString()
+                      + DOT + tagValue;
+                  fragmentFile = resolveFragmentFile(fragmentKey, baseDir, file);
+                  break fragmentKeySwitch;
                 }
+              }
 
-                // [Name resolution 3] Package-level type (simple name; package scope).
-                Path path = file.getParent().resolve(elementKeyPart + FILE_EXTENSION__JAVA);
-                if (exists(path)) {
-                  fragmentKey = content.getPackageDeclaration()
-                      .map($$ -> $$.getNameAsString() + DOT).orElse(EMPTY) + tagValue;
-                  fragmentFile = path;
-                  break;
-                }
-
-                // [Name resolution 4] Module-level type (fully-qualified name; module scope).
-                fragmentKey = tagValue;
-                fragmentFile = resolveFragmentFile(fragmentKey, baseDir, file);
+              // [Name resolution 3] Package-level type (simple name; package scope).
+              Path path = requireNonNull(file.getParent())
+                  .resolve(elementKeyPart + FILE_EXTENSION__JAVA);
+              if (exists(path)) {
+                fragmentKey = content.getPackageDeclaration()
+                    .map($$ -> $$.getNameAsString() + DOT).orElse(EMPTY) + tagValue;
+                fragmentFile = path;
                 break;
               }
-              default:
-                throw unexpectedTag(tagName);
-            }
 
-            // Store information for fragment end tag!
-            c.lastTagName = tagName;
-            c.lastFragmentKey = fragmentKey;
-            c.lastFragmentBegin = tagMatcher.end();
-            switch (c.lastTagName) {
-              case DocTaglet.NAME:
-                c.fragment = null;
-
-                if (thresholdFileTime > 0) {
-                  /*
-                   * Force ALL the files to be processed!
-                   *
-                   * NOTE: Normally, due to `thresholdFileTime`, only changed files are processed;
-                   * in case a changed file contains a source fragment though, the processing MUST
-                   * be extended to ALL the files to ensure that every possible target is
-                   * synchronized, since currently there is no way to detect whether that source
-                   * fragment itself has changed or not (ideally, a caching mechanism should be
-                   * implemented to keep track of fragment checksums in order to process only
-                   * relevant files).
-                   *
-                   * TODO: implement checksum caching to optimize fragment change detection.
-                   */
-                  thresholdFileTime = 0;
-                }
-                break;
-              case ReuseDocTaglet.NAME:
-                c.fragment = fragments.get(c.lastFragmentKey);
-                if (c.fragment != null) {
-                  unsolvedFragmentKeys.remove(c.lastFragmentKey);
-                } else {
-                  // If no fragment is available yet, postpone!
-                  context.postponeFile();
-                  unsolvedFragmentFiles.add(file);
-                  unsolvedFragmentKeys.add(c.lastFragmentKey);
-                  if (fragmentFile != null) {
-                    unsolvedFragmentFiles.add(fragmentFile);
-                  }
-                  logFragmentEvent(Kind.OTHER, c.lastTagName, c.lastFragmentKey, "POSTPONED", $);
-                  return;
-                }
-                break;
-              default:
-                throw unexpectedTag(c.lastTagName);
+              // [Name resolution 4] Module-level type (fully-qualified name; module scope).
+              fragmentKey = tagValue;
+              fragmentFile = resolveFragmentFile(fragmentKey, baseDir, file);
             }
+            default -> throw unexpectedTag(tagName);
+          }
+
+          // Store information for fragment end tag!
+          c.lastTagName = tagName;
+          c.lastFragmentKey = fragmentKey;
+          c.lastFragmentBegin = tagMatcher.end();
+          switch (c.lastTagName) {
+            case DocTaglet.NAME -> {
+              c.fragment = null;
+
+              if (thresholdFileTime > 0) {
+                /*
+                 * Force ALL the files to be processed!
+                 *
+                 * NOTE: Normally, due to `thresholdFileTime`, only changed files are processed; in
+                 * case a changed file contains a source fragment though, the processing MUST be
+                 * extended to ALL the files to ensure that every possible target is synchronized,
+                 * since currently there is no way to detect whether that source fragment itself has
+                 * changed or not (ideally, a caching mechanism should be implemented to keep track
+                 * of fragment checksums in order to process only relevant files).
+                 *
+                 * TODO: implement checksum caching to optimize fragment change detection.
+                 */
+                thresholdFileTime = 0;
+              }
+            }
+            case ReuseDocTaglet.NAME -> {
+              c.fragment = fragments.get(c.lastFragmentKey);
+              if (c.fragment != null) {
+                unsolvedFragmentKeys.remove(c.lastFragmentKey);
+              } else {
+                // If no fragment is available yet, postpone!
+                context.postponeFile();
+                unsolvedFragmentFiles.add(file);
+                unsolvedFragmentKeys.add(c.lastFragmentKey);
+                if (fragmentFile != null) {
+                  unsolvedFragmentFiles.add(fragmentFile);
+                }
+                logFragmentEvent(Kind.OTHER, c.lastTagName, c.lastFragmentKey, "POSTPONED", $);
+                return;
+              }
+            }
+            default -> throw unexpectedTag(c.lastTagName);
           }
         }
       }
@@ -861,8 +844,8 @@ public class DocReuseTagletProcessor extends JavaProcessor {
    * </p>
    */
   private void normalizeTag(int lastFragmentEnd, Node node, Path file, Context c) {
-    assert c.lastFragmentKey != null;
-    assert c.lastTagName != null;
+    requireNonNull(c.lastFragmentKey);
+    requireNonNull(c.lastTagName);
 
     // Append content UP TO the fragment begin tag (inclusive)!
     c.out.append(c.commentContent, c.inputStart, c.lastFragmentBegin);
@@ -870,7 +853,7 @@ public class DocReuseTagletProcessor extends JavaProcessor {
     String midContent = c.commentContent.substring(c.lastFragmentBegin, lastFragmentEnd);
     String endTag = inlineTag(c.lastTagName, PSEUDO_KEY__END);
     switch (c.lastTagName) {
-      case DocTaglet.NAME: {
+      case DocTaglet.NAME -> {
         // Store the fragment for later use by jada.reuseDoc tags!
         c.fragment = storeFragment(c.lastFragmentKey, midContent, node, file, c);
 
@@ -885,10 +868,9 @@ public class DocReuseTagletProcessor extends JavaProcessor {
             .append(endTag);
 
         logFragmentEvent(Kind.NOTE, c.lastTagName, c.lastFragmentKey, "NORMALIZED", node);
-        break;
       }
-      case ReuseDocTaglet.NAME: {
-        assert c.fragment != null;
+      case ReuseDocTaglet.NAME -> {
+        requireNonNull(c.fragment);
 
         /*
          * NOTE: @jada.reuseDoc normalization implies that its content expands between the existing
@@ -903,10 +885,8 @@ public class DocReuseTagletProcessor extends JavaProcessor {
             .append(midContent);
 
         logFragmentEvent(Kind.NOTE, c.lastTagName, c.lastFragmentKey, "UPDATED+NORMALIZED", node);
-        break;
       }
-      default:
-        throw unexpectedTag(c.lastTagName);
+      default -> throw unexpectedTag(c.lastTagName);
     }
     c.inputStart = lastFragmentEnd;
   }
@@ -954,7 +934,7 @@ public class DocReuseTagletProcessor extends JavaProcessor {
        */
       if (!exists(path = path.resolve(elementKeyPart))) {
         // 3. Check whether the compilation unit exists!
-        if (!exists(path = path.getParent().resolve(path.getFileName().toString()
+        if (!exists(path = requireNonNull(path.getParent()).resolve(path.getFileName().toString()
             + FILE_EXTENSION__JAVA)))
           throw runtime("{}: compilation unit of {} NOT FOUND", file, textLiteral(fragmentKey));
 

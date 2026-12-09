@@ -1,19 +1,37 @@
 /*
+ * Copyright 2016-2026 Talsma ICT
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *        http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+// SPDX-License-Identifier: Apache-2.0
+// Component: UMLDoclet @ 6374a7c
+// SourceName: nl.talsmasoftware.umldoclet.uml.DependencyDiagram
+
+/*
+  CHANGES TO THE ORIGINAL FILE
+
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (DependencyDiagram.java) is part of jada-uml module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
- */
-/*
-  SPDX-FileCopyrightText: 2016-2022 Talsma ICT
 
-  SPDX-License-Identifier: Apache-2.0
+  Changes: adaptation and redesign for Jada.
  */
 package org.pdfclown.jada.uml.render.model;
 
@@ -39,13 +57,12 @@ import java.util.stream.Stream;
 import org.apache.commons.lang3.function.Failable;
 import org.apache.commons.lang3.mutable.MutableInt;
 import org.jspecify.annotations.Nullable;
-import org.pdfclown.common.util.annot.LazyNonNull;
+import org.pdfclown.common.util.annot.MonotonicNonNull;
 import org.pdfclown.common.util.io.IndentWriter;
 import org.pdfclown.common.util.regex.Patterns;
 import org.pdfclown.jada.uml.UmlConfig;
 import org.pdfclown.jada.uml.render.PackageDependency;
 
-// SourceName: nl.talsmasoftware.umldoclet.uml.DependencyDiagram
 /**
  * UML diagram representing the dependencies between the documented Java packages.
  *
@@ -56,13 +73,11 @@ public class DependencyDiagram extends Diagram {
   private static final String BACKGROUNDCOLOR_DIRECTIVE = "skinparam backgroundcolor";
   private static final String DEFAULT_BACKGROUNDCOLOR = "transparent";
 
-  private @LazyNonNull @Nullable Pattern excludedPackageDependenciesPattern;
+  private @MonotonicNonNull @Nullable Pattern excludedPackageDependenciesPattern;
   private final @Nullable String moduleName;
-  private @LazyNonNull @Nullable Path pumlFile;
+  private @MonotonicNonNull @Nullable Path pumlFile;
   private final String pumlFileName;
 
-  /**
-   */
   public DependencyDiagram(UmlConfig config, @Nullable String moduleName, String pumlFileName) {
     super(config);
 
@@ -115,7 +130,7 @@ public class DependencyDiagram extends Diagram {
           $k -> new MutableInt()).increment());
 
       Set<String> relevantPackages = packageUses.entrySet().stream()
-          .sorted(($1, $2) -> -$1.getValue().compareTo($2.getValue()))
+          .sorted(($1, $2) -> -Integer.signum($1.getValue().compareTo($2.getValue())))
           .limit(maxCount)
           .map(Map.Entry::getKey)
           .collect(Collectors.toSet());
@@ -185,6 +200,15 @@ public class DependencyDiagram extends Diagram {
     return excludedPackageDependenciesPattern.matcher(packageName).matches();
   }
 
+  private IndentWriter writePackageLinksTo(IndentWriter out) throws IOException {
+    out.writeln("' Package links");
+    getChildren(Reference.class).stream()
+        .flatMap($ -> Stream.of($.from.toString(), $.to.toString()))
+        .distinct().map($packageName -> new Namespace(this, $packageName, null))
+        .forEach(Failable.asConsumer($namespace -> writePackageLinkTo(out, $namespace)));
+    return out;
+  }
+
   private IndentWriter writePackageLinkTo(IndentWriter out, Namespace namespace)
       throws IOException {
     String link = Link.forPackage(namespace).toString().trim();
@@ -192,15 +216,6 @@ public class DependencyDiagram extends Diagram {
       out.append("class \"").append(namespace.getName()).append("\" ").append(link)
           .append(" {").nl().append('}').nl();
     }
-    return out;
-  }
-
-  private IndentWriter writePackageLinksTo(IndentWriter out) throws IOException {
-    out.writeln("' Package links");
-    getChildren(Reference.class).stream()
-        .flatMap($ -> Stream.of($.from.toString(), $.to.toString()))
-        .distinct().map($packageName -> new Namespace(this, $packageName, null))
-        .forEach(Failable.asConsumer($namespace -> writePackageLinkTo(out, $namespace)));
     return out;
   }
 }

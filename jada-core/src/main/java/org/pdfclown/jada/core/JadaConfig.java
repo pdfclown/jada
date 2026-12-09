@@ -1,25 +1,27 @@
 /*
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (JadaConfig.java) is part of jada-core module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
  */
 package org.pdfclown.jada.core;
 
 import static java.util.Collections.unmodifiableList;
 import static java.util.Collections.unmodifiableMap;
+import static java.util.Objects.requireNonNull;
 import static org.pdfclown.common.util.Chars.DOT;
 import static org.pdfclown.common.util.Exceptions.runtime;
 import static org.pdfclown.common.util.Exceptions.unexpected;
 import static org.pdfclown.common.util.Exceptions.wrongArg;
 import static org.pdfclown.common.util.Exceptions.wrongArgOpt;
 import static org.pdfclown.common.util.Objects.fqn;
+import static org.pdfclown.common.util.Objects.textLiteral;
 import static org.pdfclown.common.util.Strings.EMPTY;
 import static org.pdfclown.common.util.io.Files.filename;
 import static org.pdfclown.common.util.io.Files.normal;
@@ -57,8 +59,8 @@ import jdk.javadoc.doclet.Doclet;
 import jdk.javadoc.doclet.Reporter;
 import jdk.javadoc.doclet.Taglet;
 import org.jspecify.annotations.Nullable;
-import org.pdfclown.common.util.annot.LazyNonNull;
-import org.pdfclown.common.util.annot.UnmodifiableView;
+import org.pdfclown.common.util.annot.MonotonicNonNull;
+import org.pdfclown.common.util.annot.ReadOnly;
 import org.pdfclown.common.util.io.Resource;
 import org.pdfclown.common.util.system.Clis.FileInclusionFilter;
 import org.pdfclown.jada.core.internal.JadaMessage;
@@ -108,7 +110,9 @@ public class JadaConfig extends SystemConfig implements JadaObject {
      *          (if empty, uses the source filename)
      */
     public Attachment(Resource source, Path targetDir, String targetFilename) {
-      if (targetDir.isAbsolute())
+      if (!source.exists())
+        throw wrongArg("Resource {} MISSING", textLiteral(source.asString()));
+      else if (targetDir.isAbsolute())
         throw wrongArg("targetDir", targetDir, "MUST be relative");
 
       if (targetFilename.isEmpty()) {
@@ -197,6 +201,14 @@ public class JadaConfig extends SystemConfig implements JadaObject {
     }
 
     @Override
+    public PrintWriter append(char c) {
+      if (isWritable()) {
+        base.append(c);
+      }
+      return this;
+    }
+
+    @Override
     public PrintWriter append(CharSequence csq) {
       if (isWritable()) {
         base.append(csq);
@@ -208,14 +220,6 @@ public class JadaConfig extends SystemConfig implements JadaObject {
     public PrintWriter append(CharSequence csq, int start, int end) {
       if (isWritable()) {
         base.append(csq, start, end);
-      }
-      return this;
-    }
-
-    @Override
-    public PrintWriter append(char c) {
-      if (isWritable()) {
-        base.append(c);
       }
       return this;
     }
@@ -249,20 +253,6 @@ public class JadaConfig extends SystemConfig implements JadaObject {
         base.format(format, args);
       }
       return this;
-    }
-
-    @Override
-    public void print(Object obj) {
-      if (isWritable()) {
-        base.print(obj);
-      }
-    }
-
-    @Override
-    public void print(String s) {
-      if (isWritable()) {
-        base.print(s);
-      }
     }
 
     @Override
@@ -315,6 +305,20 @@ public class JadaConfig extends SystemConfig implements JadaObject {
     }
 
     @Override
+    public void print(Object obj) {
+      if (isWritable()) {
+        base.print(obj);
+      }
+    }
+
+    @Override
+    public void print(String s) {
+      if (isWritable()) {
+        base.print(s);
+      }
+    }
+
+    @Override
     public PrintWriter printf(Locale l, String format, Object... args) {
       if (isWritable()) {
         base.printf(l, format, args);
@@ -334,82 +338,6 @@ public class JadaConfig extends SystemConfig implements JadaObject {
     public void println() {
       if (isWritable()) {
         base.println();
-      }
-    }
-
-    @Override
-    public void println(Object x) {
-      if (isWritable()) {
-        base.println(x);
-      }
-    }
-
-    /**
-     * @implNote Since Javadoc API apparently doesn't expose its output context (that is,
-     *           currently-generated documentation file path), we are forced to infer it from log
-     *           entries (this is crucial, for example, on
-     *           {@linkplain Taglet#toString(List, Element) tag rendering}, to build relative paths
-     *           for linking).
-     *           <p>
-     *           <span class="important">IMPORTANT: As generated documentation file paths are logged
-     *           at {@link Kind#NOTE} level, in order to intercept the corresponding log
-     *           notifications the quiet mode MUST be suppressed (that is, the
-     *           {@linkplain JadaConfig#OPTION__QUIET quiet option} MUST NOT be passed to the base
-     *           doclet); once intercepted, the {@link #isWritable() writable} flag (which,
-     *           conversely, is {@linkplain JadaConfig#setQuiet(boolean) aware of the quiet option})
-     *           will be queried to decide whether to actually log or drop it.</span>
-     *           </p>
-     */
-    @Override
-    public void println(String x) {
-      if (outputFileRegex == null) {
-        //noinspection ConstantValue
-        if (config.getJada().getEnv() != null) {
-          Path overviewOutputFile = null;
-          try {
-            overviewOutputFile = config.getOverviewOutputFile();
-          } catch (Exception ex) {
-            /*
-             * NOP: During doclet bootstrap, output paths cannot be resolved.
-             */
-          }
-          if (overviewOutputFile != null) {
-            outputFileRegex = Pattern.compile("("
-                /*
-                 * Documentation root path.
-                 *
-                 * NOTE: Documentation paths are assumed to be rooted at the output directory.
-                 */
-                + Pattern.quote(overviewOutputFile.getParent().toString())
-                /*
-                 * Documentation sub-path.
-                 *
-                 * NOTE: Documentation sub-paths (that is, under the output directory) are assumed
-                 * not to have whitespace inside.
-                 */
-                + "\\S*?"
-                + ")"
-                /*
-                 * Trailing waste.
-                 *
-                 * NOTE: In the log entry, the documentation path can be followed by whitespace or
-                 * punctuation, or any other character, provided that it is separated from the path
-                 * by whitespace.
-                 */
-                + "(?:[\\s\\p{Punct}]*|\\s+.+)$");
-          }
-        }
-      }
-      // Detect current documentation file path!
-      if (outputFileRegex != null) {
-        Matcher m = outputFileRegex.matcher(x);
-        if (m.find()) {
-          config.currentOutputFile = Paths.get(m.group(1));
-        }
-      }
-
-      if (isWritable()) {
-        base.println(x);
       }
     }
 
@@ -463,16 +391,79 @@ public class JadaConfig extends SystemConfig implements JadaObject {
     }
 
     @Override
-    public void write(String s) {
+    public void println(Object x) {
       if (isWritable()) {
-        base.write(s);
+        base.println(x);
       }
     }
 
+    /**
+     * @implNote Since Javadoc API apparently doesn't expose its output context (that is,
+     *           currently-generated documentation file path), we are forced to infer it from log
+     *           entries (this is crucial, for example, on
+     *           {@linkplain Taglet#toString(List, Element) tag rendering}, to build relative paths
+     *           for linking).
+     *           <p>
+     *           <span class="important">IMPORTANT: As generated documentation file paths are logged
+     *           at {@link Kind#NOTE} level, in order to intercept the corresponding log
+     *           notifications the quiet mode MUST be suppressed (that is, the
+     *           {@linkplain JadaConfig#OPTION__QUIET quiet option} MUST NOT be passed to the base
+     *           doclet); once intercepted, the {@link #isWritable() writable} flag (which,
+     *           conversely, is {@linkplain JadaConfig#setQuiet(boolean) aware of the quiet option})
+     *           will be queried to decide whether to actually log or drop it.</span>
+     *           </p>
+     */
     @Override
-    public void write(String s, int off, int len) {
+    public void println(String x) {
+      if (outputFileRegex == null) {
+        //noinspection ConstantValue
+        if (config.getJada().getEnv() != null) {
+          Path overviewOutputFile = null;
+          try {
+            overviewOutputFile = config.getOverviewOutputFile();
+          } catch (Exception ex) {
+            /*
+             * NOP: During doclet bootstrap, output paths cannot be resolved.
+             */
+          }
+          if (overviewOutputFile != null) {
+            outputFileRegex = Pattern.compile("("
+                /*
+                 * Documentation root path.
+                 *
+                 * NOTE: Documentation paths are assumed to be rooted at the output directory.
+                 */
+                + Pattern.quote(requireNonNull(overviewOutputFile.getParent(),
+                    "overviewOutputFile.parent").toString())
+                /*
+                 * Documentation sub-path.
+                 *
+                 * NOTE: Documentation sub-paths (that is, under the output directory) are assumed
+                 * not to have whitespace inside.
+                 */
+                + "\\S*?"
+                + ")"
+                /*
+                 * Trailing waste.
+                 *
+                 * NOTE: In the log entry, the documentation path can be followed by whitespace or
+                 * punctuation, or any other character, provided that it is separated from the path
+                 * by whitespace.
+                 */
+                + "(?:[\\s\\p{Punct}]*|\\s+.+)$");
+          }
+        }
+      }
+      // Detect current documentation file path!
+      if (outputFileRegex != null) {
+        Matcher m = outputFileRegex.matcher(x);
+        if (m.find()) {
+          config.currentOutputFile = Paths.get(m.group(1));
+        }
+      }
+
       if (isWritable()) {
-        base.write(s, off, len);
+        base.println(x);
       }
     }
 
@@ -497,90 +488,104 @@ public class JadaConfig extends SystemConfig implements JadaObject {
       }
     }
 
+    @Override
+    public void write(String s) {
+      if (isWritable()) {
+        base.write(s);
+      }
+    }
+
+    @Override
+    public void write(String s, int off, int len) {
+      if (isWritable()) {
+        base.write(s, off, len);
+      }
+    }
+
     private boolean isWritable() {
       return writable;
     }
   }
 
   /**
-   * @see #isDebug()
+   * {@link #isDebug() debug} option.
    */
   public static final String OPTION__DEBUG =
       "--debug";
   /**
-   * @see Jada#getBase() getJada().getBase()
+   * {@link Jada#getBase() jada.base} option.
    */
   public static final String OPTION__BASE_DOCLET =
       "--jada-doclet";
   /**
-   * @see #getExtensions()
+   * {@link #getExtensions() extensions} option.
    */
   public static final String OPTION__DOCLET_EXTENSIONS =
       "--jada-exts";
   /**
-   * @see #getFileOptimizationFilter()
+   * {@link #getFileOptimizationFilter() fileOptimizationFilter} option.
    */
   public static final String OPTION__FILE_OPTIMIZATION_FILTER =
       "--jada-file-optimize-filter";
   /**
-   * @see #isHelp()
+   * {@link #isHelp() help} option.
    */
   public static final String OPTION__HELP =
       "--help";
   /**
-   * @see #isHelp()
+   * Extra-help option.
    */
   public static final String OPTION__HELP_EXTRA =
       "--help-extra";
   /**
-   * @see #getInputEncoding()
+   * {@link #getInputEncoding() inputEncoding} option.
    */
   public static final String OPTION__INPUT_ENCODING =
       "-encoding";
   /**
-   * @see #getLogLevel()
+   * {@link #getLogLevel() logLevel} option.
    */
   public static final String OPTION__LOG_LEVEL =
       "--log-level";
   /**
-   * @see #getOutputDirectory()
+   * {@link #getOutputDirectory() outputDirectory} option.
    */
   public static final String OPTION__OUTPUT_DIR =
       "-d";
   /**
-   * @see #getOutputEncoding()
+   * {@link #getOutputEncoding() outputEncoding} option.
    */
   public static final String OPTION__OUTPUT_ENCODING =
       "-docencoding";
   /**
-   * @see #isQuiet()
+   * {@link #isQuiet() quiet} option.
    */
   public static final String OPTION__QUIET =
       "-quiet";
   /**
-   * @see #getResourceDirectories()
+   * {@link #getResourceDirectories() resourceDirectories} option.
    */
   public static final String OPTION__RESOURCE_DIR =
       "--jada-dir";
   /**
-   * Packages source path (short name).
+   * Packages source path option (short name).
    */
   public static final String OPTION__SOURCE_PATH =
       "-sourcepath";
   /**
-   * Packages source path (long name).
+   * Packages source path option (long name).
    */
   public static final String OPTION__SOURCE_PATH__L =
       "--source-path";
 
   /**
-   * @see #isVerbose()
+   * {@link #isVerbose() verbose} option.
    */
   public static final String OPTION__VERBOSE =
       "-verbose";
 
   /**
-   * @see #isWarningRejected()
+   * {@link #isWarningRejected() warningRejected} option.
    */
   static final String OPTION__REJECT_WARNINGS =
       "-Xwerror";
@@ -598,7 +603,7 @@ public class JadaConfig extends SystemConfig implements JadaObject {
   private @Nullable LogWriterInterceptor logInterceptor;
   @SuppressWarnings("NotNullFieldNotInitialized")
   private Map<String, JadaOperation<?>> operations;
-  private @LazyNonNull @Nullable Path overviewOutputFile;
+  private @MonotonicNonNull @Nullable Path overviewOutputFile;
   @SuppressWarnings("NotNullFieldNotInitialized")
   private Map<String, List<String>> pageContents;
   @SuppressWarnings("NotNullFieldNotInitialized")
@@ -610,6 +615,7 @@ public class JadaConfig extends SystemConfig implements JadaObject {
   /**
    * <span class="warning">(For internal use only)</span>
    */
+  @SuppressWarnings("NullAway")
   protected JadaConfig() {
   }
 
@@ -649,7 +655,7 @@ public class JadaConfig extends SystemConfig implements JadaObject {
              * and notes to output stream").
              */
             WriterKind.STDERR;
-        default -> throw unexpected("Reporter type UNKNOWN: {}", reporterFqn);
+        default -> throw unexpected("reporterFqn", reporterFqn);
       };
 
       var log = (Log) reporter;
@@ -746,8 +752,11 @@ public class JadaConfig extends SystemConfig implements JadaObject {
     return currentOutputFile;
   }
 
+  /**
+   * Gets the extension of the given type.
+   */
   @SuppressWarnings("unchecked")
-  public <T extends JadaExtension> T getExtension(Class<T> type) {
+  public <T extends JadaExtension> @Nullable T getExtension(Class<T> type) {
     return (T) extensions.get(fqn(type));
   }
 
@@ -757,7 +766,7 @@ public class JadaConfig extends SystemConfig implements JadaObject {
    * CLI option: {@value #OPTION__DOCLET_EXTENSIONS}
    * </p>
    */
-  public @UnmodifiableView Map<String, JadaExtension> getExtensions() {
+  public @ReadOnly Map<String, JadaExtension> getExtensions() {
     return unmodifiableMap(extensions);
   }
 
@@ -784,7 +793,7 @@ public class JadaConfig extends SystemConfig implements JadaObject {
    * Source directories, which the doclet will scan to generate the documentation.
    */
   @Override
-  public @UnmodifiableView List<Path> getInputDirectories() {
+  public @ReadOnly List<Path> getInputDirectories() {
     return unmodifiableList(super.getInputDirectories());
   }
 
@@ -815,11 +824,17 @@ public class JadaConfig extends SystemConfig implements JadaObject {
     return super.getLogLevel();
   }
 
+  /**
+   * Gets the operation of the given type.
+   */
   @SuppressWarnings("unchecked")
-  public <T extends JadaOperation<?>> T getOperation(Class<T> type) {
+  public <T extends JadaOperation<?>> @Nullable T getOperation(Class<T> type) {
     return (T) operations.get(fqn(type));
   }
 
+  /**
+   * Operations.
+   */
   public Map<String, JadaOperation<?>> getOperations() {
     return operations;
   }
@@ -912,9 +927,8 @@ public class JadaConfig extends SystemConfig implements JadaObject {
         pageName = fqName.localName;
       }
     }
-    assert pageName != null;
-    assert packageName != null;
-    return getOutputPage(pageName, packageName, moduleName);
+    return getOutputPage(requireNonNull(pageName, "pageName"),
+        requireNonNull(packageName, "packageName"), moduleName);
   }
 
   /**
@@ -1023,14 +1037,14 @@ public class JadaConfig extends SystemConfig implements JadaObject {
   }
 
   @SuppressWarnings("unchecked")
-  public <T extends Taglet> T getTaglet(Class<T> type) {
+  public <T extends Taglet> @Nullable T getTaglet(Class<T> type) {
     return (T) taglets.get(fqn(type));
   }
 
   /**
    * {@linkplain #registerTaglet(Taglet) Registered} taglets.
    */
-  public @UnmodifiableView Map<String, Taglet> getTaglets() {
+  public @ReadOnly Map<String, Taglet> getTaglets() {
     return unmodifiableMap(taglets);
   }
 
@@ -1170,7 +1184,7 @@ public class JadaConfig extends SystemConfig implements JadaObject {
   }
 
   /**
-   * Whether logged warnings are assimilated to errors, thus representing execution failure.
+   * Whether logged warnings are assimilated to errors, thus causing execution failure.
    */
   boolean isWarningRejected() {
     return warningRejected;

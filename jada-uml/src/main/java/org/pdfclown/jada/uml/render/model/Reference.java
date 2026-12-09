@@ -1,24 +1,41 @@
 /*
+ * Copyright 2016-2026 Talsma ICT
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *        http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+// SPDX-License-Identifier: Apache-2.0
+// Component: UMLDoclet @ 6374a7c
+// SourceName: nl.talsmasoftware.umldoclet.uml.Reference
+
+/*
+  CHANGES TO THE ORIGINAL FILE
+
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (Reference.java) is part of jada-uml module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
- */
-/*
-  SPDX-FileCopyrightText: 2016-2022 Talsma ICT
 
-  SPDX-License-Identifier: Apache-2.0
+  Changes: adaptation and redesign for Jada.
  */
 package org.pdfclown.jada.uml.render.model;
 
 import static java.util.Arrays.asList;
-import static java.util.Collections.emptySet;
 import static java.util.Objects.requireNonNull;
 import static java.util.stream.Collectors.toCollection;
 import static org.apache.commons.lang3.StringUtils.trimToEmpty;
@@ -30,11 +47,11 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.Objects;
+import java.util.Set;
 import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
 import org.pdfclown.common.util.io.IndentWriter;
 
-// SourceName: nl.talsmasoftware.umldoclet.uml.Reference
 /**
  * Reference between two types.
  * <p>
@@ -51,6 +68,8 @@ import org.pdfclown.common.util.io.IndentWriter;
  */
 public class Reference extends UmlNode {
   /**
+   * {@link Reference} side.
+   *
    * @author Sjoerd Talsma (original implementation)
    * @author Stefano Chizzolini (adaptation and redesign for Jada)
    */
@@ -85,15 +104,10 @@ public class Reference extends UmlNode {
     }
 
     @Override
-    public boolean equals(Object o) {
-      if (this == o)
-        return true;
-      else if (o == null || this.getClass() != o.getClass())
-        return false;
-
-      var that = (Side) o;
-      return this.qualifiedName.equals(that.qualifiedName)
-          && this.cardinality.equals(that.cardinality);
+    public boolean equals(@Nullable Object o) {
+      return this == o || (o instanceof Side that
+          && this.qualifiedName.equals(that.qualifiedName)
+          && this.cardinality.equals(that.cardinality));
     }
 
     public String getCardinality() {
@@ -132,10 +146,16 @@ public class Reference extends UmlNode {
     }
   }
 
+  /**
+   * Creates an outbound side.
+   */
   public static Side from(String qualifiedName, @Nullable String cardinality) {
     return new Side(qualifiedName, cardinality, true);
   }
 
+  /**
+   * Creates an inbound side.
+   */
   public static Side to(String qualifiedName, @Nullable String cardinality) {
     return new Side(qualifiedName, cardinality, false);
   }
@@ -152,7 +172,7 @@ public class Reference extends UmlNode {
   public final String type;
 
   public Reference(Side from, String type, Side to, @Nullable String @Nullable... notes) {
-    this(from, type, to, notes != null ? asList(notes) : emptySet());
+    this(from, type, to, notes != null ? asList(notes) : Set.of());
   }
 
   private Reference(Side from, String type, Side to, Collection<@Nullable String> notes) {
@@ -176,6 +196,7 @@ public class Reference extends UmlNode {
   }
 
   /**
+   * Adds a note.
    */
   public Reference addNote(@Nullable String note) {
     final String trimmed = StringUtils.trimToEmpty(note);
@@ -191,7 +212,7 @@ public class Reference extends UmlNode {
   }
 
   /**
-   * @return The canonical type that can be used for equality matching.
+   * Canonical type that can be used for equality matching.
    */
   public Reference canonical() {
     return type.startsWith("<-") || type.startsWith("<..")
@@ -203,7 +224,7 @@ public class Reference extends UmlNode {
   }
 
   /**
-   * Returns whether this reference contains the requested type.
+   * Gets whether this reference contains the requested type.
    *
    * @param typeName
    *          The name of a type to check.
@@ -213,22 +234,28 @@ public class Reference extends UmlNode {
     return from.matches(typeName) || to.matches(typeName);
   }
 
+  /**
+   * @implNote Marked as final to enforce equivalence symmetry.
+   */
   @Override
-  public boolean equals(Object o) {
+  public final boolean equals(@Nullable Object o) {
     if (this == o)
       return true;
-    else if (o == null || this.getClass() != o.getClass())
+    else if (o instanceof Reference that) {
+      final Reference thisC = this.canonical();
+      final Reference thatC = that.canonical();
+      return thisC.from.equals(thatC.from)
+          && thisC.type.equals(thatC.type)
+          && thisC.to.equals(thatC.to);
+    } else
       return false;
-
-    final Reference thisC = this.canonical();
-    final Reference thatC = ((Reference) o).canonical();
-    return thisC.from.equals(thatC.from)
-        && thisC.type.equals(thatC.type)
-        && thisC.to.equals(thatC.to);
   }
 
+  /**
+   * @implNote Marked as final to enforce equivalence symmetry.
+   */
   @Override
-  public int hashCode() {
+  public final int hashCode() {
     final Reference ref = canonical();
     return Objects.hash(ref.from, ref.type, ref.to);
   }

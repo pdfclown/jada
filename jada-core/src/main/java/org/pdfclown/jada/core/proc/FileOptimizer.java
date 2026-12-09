@@ -1,27 +1,29 @@
 /*
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (FileOptimizer.java) is part of jada-core module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
  */
 package org.pdfclown.jada.core.proc;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
+import static java.util.Objects.requireNonNull;
 import static org.apache.commons.lang3.exception.ExceptionUtils.getStackTrace;
 import static org.pdfclown.common.util.Chars.SPACE;
 import static org.pdfclown.common.util.Chars.STAR;
 import static org.pdfclown.common.util.Objects.nonNull;
 import static org.pdfclown.common.util.Strings.EMPTY;
 import static org.pdfclown.common.util.Strings.S;
+import static org.pdfclown.common.util.Strings.lcase;
 import static org.pdfclown.common.util.io.Files.FILE_EXTENSION__CSS;
 import static org.pdfclown.common.util.io.Files.FILE_EXTENSION__JAVASCRIPT;
-import static org.pdfclown.common.util.io.Files.baseName;
+import static org.pdfclown.common.util.io.Files.basename;
 import static org.pdfclown.common.util.io.Files.extension;
 
 import com.google.javascript.jscomp.CompilationLevel;
@@ -48,7 +50,7 @@ import java.util.logging.Logger;
 import java.util.regex.Pattern;
 import javax.tools.Diagnostic.Kind;
 import org.jspecify.annotations.Nullable;
-import org.pdfclown.common.util.annot.LazyNonNull;
+import org.pdfclown.common.util.annot.MonotonicNonNull;
 import org.pdfclown.common.util.io.ResourceNames;
 import org.pdfclown.jada.core.JadaConfig;
 import org.pdfclown.jada.core.internal.JadaMessage;
@@ -192,9 +194,11 @@ public class FileOptimizer extends JadaFileProcessor<String> {
 
   private static final String FILE_QUALIFIER__MINIFIED = ".min";
 
+  // REUSE-IgnoreStart
   private static final Pattern PATTERN__COPYRIGHT_COMMENT = Pattern.compile(
       "(/\\*)(.*?(?:copyright|\\(c\\)|©|license).*?\\*/)",
       Pattern.DOTALL | Pattern.CASE_INSENSITIVE);
+  // REUSE-IgnoreEnd
 
   /**
    * Ensures each copyright comment in the content is marked for preservation, in order to survive
@@ -230,10 +234,8 @@ public class FileOptimizer extends JadaFileProcessor<String> {
   private final Map<String, FileTypeOptimizer> fileTypeOptimizers = Map.of(
       FILE_EXTENSION__CSS, new CssOptimizer(),
       FILE_EXTENSION__JAVASCRIPT, new JavascriptOptimizer());
-  private @LazyNonNull @Nullable Predicate<String> includedFilesFilter;
+  private @MonotonicNonNull @Nullable Predicate<String> includedFilesFilter;
 
-  /**
-   */
   public FileOptimizer() {
     super(new TextSerializer());
 
@@ -269,14 +271,14 @@ public class FileOptimizer extends JadaFileProcessor<String> {
   @Override
   public boolean isProcessable(Path file, FileProcess.Context context) {
     return !getConfig().isDebug()
-        && fileTypeOptimizers.containsKey(extension(file).toLowerCase())
-        && isFileIncluded(context.getBaseDir(file).relativize(file));
+        && fileTypeOptimizers.containsKey(lcase(extension(file)))
+        && isFileIncluded(file, context);
   }
 
   @Override
   protected @Nullable String processContent(String content, Path file, Context context) {
     var problems = new StringBuilder();
-    var ret = fileTypeOptimizers.get(extension(file).toLowerCase())
+    var ret = requireNonNull(fileTypeOptimizers.get(lcase(extension(file))))
         .optimize(content, file, context, problems);
     if (ret != null) {
       if (!problems.isEmpty()) {
@@ -293,16 +295,16 @@ public class FileOptimizer extends JadaFileProcessor<String> {
    * @param file
    *          Relative file.
    */
-  private boolean isFileIncluded(Path file) {
+  private boolean isFileIncluded(Path file, FileProcess.Context context) {
     // Already optimized?
-    if (baseName(file).endsWith(FILE_QUALIFIER__MINIFIED))
+    if (basename(file).endsWith(FILE_QUALIFIER__MINIFIED))
       return false;
 
     if (includedFilesFilter == null) {
       includedFilesFilter = getConfig().getFileOptimizationFilter().toPredicate();
     }
 
-    var resourceName = nonNull(ResourceNames.fromPath(file, null));
+    var resourceName = nonNull(ResourceNames.fromPath(file, context.getBaseDir(file)));
     return includedFilesFilter.test(resourceName);
   }
 }

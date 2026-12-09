@@ -1,13 +1,13 @@
 /*
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (BiblioExtension.java) is part of jada-biblio module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
  */
 package org.pdfclown.jada.biblio;
@@ -22,7 +22,7 @@ import static org.pdfclown.common.util.Exceptions.runtime;
 import static org.pdfclown.common.util.Strings.EMPTY;
 import static org.pdfclown.common.util.Strings.lineEnd;
 import static org.pdfclown.common.util.Strings.lineStart;
-import static org.pdfclown.common.util.function.Functions.to;
+import static org.pdfclown.common.util.function.Functions.toOrNull;
 import static org.pdfclown.common.util.io.Files.isExtension;
 import static org.pdfclown.common.util.stream.Collectors.toReversedList;
 import static org.pdfclown.common.util.system.Clis.parseListIncremental;
@@ -60,9 +60,11 @@ import java.util.regex.Pattern;
 import javax.tools.Diagnostic.Kind;
 import javax.tools.FileObject;
 import javax.tools.JavaFileObject;
+import javax.xml.parsers.ParserConfigurationException;
 import org.apache.commons.lang3.function.Failable;
 import org.jspecify.annotations.Nullable;
-import org.pdfclown.common.util.annot.InitNonNull;
+import org.pdfclown.common.util.annot.Initializer;
+import org.pdfclown.common.util.security.SecurityFeatureException;
 import org.pdfclown.common.util.xml.Xmls;
 import org.pdfclown.jada.biblio.BiblioConfig.BiblioEntry;
 import org.pdfclown.jada.biblio.internal.BiblioMessage;
@@ -242,7 +244,7 @@ public class BiblioExtension extends JadaExtension {
   }
 
   @SuppressWarnings("NotNullFieldNotInitialized")
-  private @InitNonNull BiblioConfig extConfig;
+  private BiblioConfig extConfig;
 
   @Override
   public BiblioConfig getExtConfig() {
@@ -254,6 +256,7 @@ public class BiblioExtension extends JadaExtension {
     return NAME;
   }
 
+  @Initializer
   @Override
   public void init(JadaOptions options, Jada jada) {
     super.init(options, jada);
@@ -304,20 +307,24 @@ public class BiblioExtension extends JadaExtension {
     final var localName = e.getLocalName();
     switch (localName) {
       // Publication tags.
-      case XML_TAG__DOC:
-      case XML_TAG__PART:
-      case XML_TAG__REF:
-      case XML_TAG__SPEC:
-      case XML_TAG__VERSION:
-        break;
+      case //
+          XML_TAG__DOC, //
+          XML_TAG__PART, //
+          XML_TAG__REF, //
+          XML_TAG__SPEC, //
+          XML_TAG__VERSION -> {
+        // NOP
+      }
       // Non-publication tags.
-      case XML_TAG__SEE:
+      case XML_TAG__SEE -> {
         return;
+      }
       // Unknown tags.
-      default:
+      default -> {
         getLog().print(Kind.WARNING, this, BiblioMessage.BIBLIO_DATA_ELEMENT_UNKNOWN, localName,
             abbreviate(Xmls.toString(e), 80));
         return;
+      }
     }
 
     String id = e.getAttribute(XML_ATTR__ID);
@@ -329,14 +336,11 @@ public class BiblioExtension extends JadaExtension {
     if (parentId != null) {
       var b = new StringBuilder(parentId);
       switch (localName) {
-        case XML_TAG__PART:
-          b.append(BiblioRef.SEPARATOR__PART);
-          break;
-        case XML_TAG__VERSION:
-          b.append(BiblioRef.SEPARATOR__VERSION);
-          break;
-        default:
+        case XML_TAG__PART -> b.append(BiblioRef.SEPARATOR__PART);
+        case XML_TAG__VERSION -> b.append(BiblioRef.SEPARATOR__VERSION);
+        default -> {
           // NOP
+        }
       }
       id = b.append(id).toString();
     }
@@ -406,7 +410,8 @@ public class BiblioExtension extends JadaExtension {
         Document biblioPart;
         try {
           biblioPart = Biblios.biblio(biblioSourceFile);
-        } catch (IOException | SAXException ex) {
+        } catch (IOException | ParserConfigurationException | SAXException
+            | SecurityFeatureException ex) {
           throw runtime("Bibliography data load from {} FAILED", biblioSourceFile, ex);
         }
 
@@ -477,7 +482,7 @@ public class BiblioExtension extends JadaExtension {
       Set<String> staticBiblioEntryIds = extConfig.getStaticBiblioEntryIds();
       {
         // Validate static bibliographic entry IDs!
-        var allBiblioEntryIds = biblioEntryIds.get(null);
+        var allBiblioEntryIds = requireNonNull(biblioEntryIds.get(null));
         staticBiblioEntryIds.forEach($ -> {
           if (!allBiblioEntryIds.contains($)) {
             getLog().print(Kind.WARNING, this, BiblioMessage.BIBLIO_STATIC_ENTRY_MISSING, $);
@@ -546,10 +551,14 @@ public class BiblioExtension extends JadaExtension {
         throw runtime(BiblioMessage.BIBLIO_ENTRY_DUPLICATE.toString(getConfig(), partEntryId));
 
       if (biblio != null) {
+        requireNonNull(biblioRoot);
+
         Node newNode = biblio.importNode(partEntryElement, true);
 
         // Entry to merge?
         if (biblioEntryIndices.containsKey(partEntryId)) {
+          requireNonNull(biblioEntryNodes);
+
           Node oldNode = biblioEntryNodes.item(biblioEntryIndices.get(partEntryId));
           biblioRoot.insertBefore(newNode, oldNode);
           biblioRoot.removeChild(oldNode);
@@ -596,7 +605,7 @@ public class BiblioExtension extends JadaExtension {
     // Map entry ID sets by tag!
     final Map<@Nullable String, Set<String>> biblioTagEntryIds = biblioEntryIds.entrySet().stream()
         .collect(toMap(
-            $ -> to($.getKey(), $$ -> TAG_PREFIX__BIBLIO + $$),
+            $ -> toOrNull($.getKey(), $$ -> TAG_PREFIX__BIBLIO + $$),
             Map.Entry::getValue));
 
     final Pattern biblioTagPattern = inlineTagPattern(realSubTypes(BiblioTaglet.class)
@@ -651,8 +660,7 @@ public class BiblioExtension extends JadaExtension {
                                                 * Matches the referenced full entry ID against
                                                 * actual bibliographic entries
                                                 */
-                      && biblioTagEntryIds
-                          .get(inlineTagName(biblioTagMatcher))
+                      && requireNonNull(biblioTagEntryIds.get(inlineTagName(biblioTagMatcher)))
                           .contains(refId) /*
                                             * Matches the referenced identifier against its
                                             * bibliographic type (spec, doc, ref)

@@ -1,39 +1,44 @@
 /*
+ * YUI Compressor
+ * http://developer.yahoo.com/yui/compressor/
+ * Author: Julien Lecomte -  http://www.julienlecomte.net/
+ * Author: Isaac Schlueter - http://foohack.com/
+ * Author: Stoyan Stefanov - http://phpied.com/
+ * Contributor: Dan Beam - http://danbeam.org/
+ * Copyright (C) 2013 Yahoo! Inc.  All rights reserved.
+ * The copyrights embodied in the content of this file are licensed
+ * by Yahoo! Inc. under the BSD (revised) open source license.
+ */
+// SPDX-License-Identifier: LicenseRef-YUI-BSD
+// Component: YUI Compressor
+// SourceName: com.yahoo.platform.yui.compressor.CssCompressor
+
+// CHANGES TO THE ORIGINAL FILE
+// SPDX-FileCopyrightText: PrimeFaces Extensions
+// SPDX-License-Identifier: Apache-2.0
+// Component: Resources Optimizer Maven Plugin @ 0da49f4
+// SourceName: org.primefaces.extensions.optimizerplugin.optimizer.CssCompressor
+// Changes: forked from YUI Compressor after that project stopped being supported by Yahoo! Inc.
+
+/*
+  CHANGES TO THE ORIGINAL FILE
+
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (CssCompressor.java) is part of jada-core module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
- */
-/*
-  SPDX-FileCopyrightText: 2011-2015 PrimeFaces Extensions
 
-  SPDX-License-Identifier: Apache-2.0
-
-  Source: https://github.com/primefaces-extensions/resources-optimizer-maven-plugin/blob/b7d3c10106ade68e54d001a146939485f1f0bc59/src/main/java/org/primefaces/extensions/optimizerplugin/optimizer/CssCompressor.java
- */
-/*
-  SPDX-FileCopyrightText: 2013 Yahoo! Inc.  All rights reserved.
-
-  SPDX-License-Identifier: LicenseRef-YUI-BSD
-
-  YUI Compressor
-  http://developer.yahoo.com/yui/compressor/
-  Author: Julien Lecomte -  http://www.julienlecomte.net/
-  Author: Isaac Schlueter - http://foohack.com/
-  Author: Stoyan Stefanov - http://phpied.com/
-  Contributor: Dan Beam - http://danbeam.org/
-
-  Source: https://github.com/yui/yuicompressor/blob/cf0497e53fffe4ddbd50e71518c40e0c07d120de/src/com/yahoo/platform/yui/compressor/CssCompressor.java
-
-  Changes: Forked from YUI Compressor after that project stopped being supported by Yahoo! Inc.
+  Changes: adaptation to Jada.
  */
 package org.pdfclown.jada.core.proc;
+
+import static org.pdfclown.common.util.Strings.lcase;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -43,6 +48,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 // SourceName: org.primefaces.extensions.optimizerplugin.optimizer.CssCompressor
+@SuppressWarnings({ "MissingSummary", "NonApiType", "StringSplitter" })
 class CssCompressor {
   /**
    * Fix #243 add spaces around + side inside parens() like calc().
@@ -60,7 +66,7 @@ class CssCompressor {
       int start = matcher.start();
       boolean isUrl = false;
       if (start >= 3) {
-        String prefix = input.substring(Math.max(0, start - 4), start).toLowerCase();
+        String prefix = lcase(input.substring(Math.max(0, start - 4), start));
         isUrl = prefix.endsWith("url");
       }
       if (isUrl) {
@@ -272,7 +278,7 @@ class CssCompressor {
     p = Pattern.compile("(?i):first-(line|letter)([{,])");
     m = p.matcher(css);
     while (m.find()) {
-      m.appendReplacement(sb, ":first-" + m.group(1).toLowerCase() + " " + m.group(2));
+      m.appendReplacement(sb, ":first-" + lcase(m.group(1)) + " " + m.group(2));
     }
     m.appendTail(sb);
     css = sb.toString();
@@ -286,7 +292,7 @@ class CssCompressor {
     m = p.matcher(css);
     while (m.find()) {
       String s = m.group(1).replaceAll("\\\\", "\\\\\\\\").replaceAll("\\$", "\\\\\\$");
-      m.appendReplacement(sb, m.group(2).toLowerCase() + m.group(3) + s);
+      m.appendReplacement(sb, lcase(m.group(2)) + m.group(3) + s);
     }
     m.appendTail(sb);
     css = sb.toString();
@@ -297,7 +303,7 @@ class CssCompressor {
     p = Pattern.compile("(?i)^((\\s*)(@charset)( [^;]+;\\s*))+");
     m = p.matcher(css);
     while (m.find()) {
-      m.appendReplacement(sb, m.group(2) + m.group(3).toLowerCase() + m.group(4));
+      m.appendReplacement(sb, m.group(2) + lcase(m.group(3)) + m.group(4));
     }
     m.appendTail(sb);
     css = sb.toString();
@@ -308,7 +314,7 @@ class CssCompressor {
         + "|media|page|namespace)");
     m = p.matcher(css);
     while (m.find()) {
-      m.appendReplacement(sb, '@' + m.group(1).toLowerCase());
+      m.appendReplacement(sb, '@' + lcase(m.group(1)));
     }
     m.appendTail(sb);
     css = sb.toString();
@@ -320,7 +326,7 @@ class CssCompressor {
         + "|only-(?:child|of-type)|root|:selection|target|visited)");
     m = p.matcher(css);
     while (m.find()) {
-      m.appendReplacement(sb, ":" + m.group(1).toLowerCase());
+      m.appendReplacement(sb, ":" + lcase(m.group(1)));
     }
     m.appendTail(sb);
     css = normalizeSpace(sb.toString());
@@ -331,7 +337,7 @@ class CssCompressor {
         + "|(?:-(?:moz|webkit)-)?any)\\(");
     m = p.matcher(css);
     while (m.find()) {
-      m.appendReplacement(sb, ":" + m.group(1).toLowerCase() + '(');
+      m.appendReplacement(sb, ":" + lcase(m.group(1)) + '(');
     }
     m.appendTail(sb);
     css = normalizeSpace(sb.toString());
@@ -345,7 +351,7 @@ class CssCompressor {
         + "|(?:repeating-)?(?:linear|radial)-gradient)|-webkit-gradient)");
     m = p.matcher(css);
     while (m.find()) {
-      m.appendReplacement(sb, m.group(1) + m.group(2).toLowerCase());
+      m.appendReplacement(sb, m.group(1) + lcase(m.group(2)));
     }
     m.appendTail(sb);
     css = sb.toString();
@@ -378,7 +384,7 @@ class CssCompressor {
       oldCss = css;
       m = p.matcher(css);
       css = m.replaceAll("$1$20");
-    } while (!(css.equals(oldCss)));
+    } while (!css.equals(oldCss));
 
     //Replace the keyframe 100% step with 'to' which is shorter
     p = Pattern.compile("(?i)(^|,|\\{) ?100% ?\\{");
@@ -386,7 +392,7 @@ class CssCompressor {
       oldCss = css;
       m = p.matcher(css);
       css = m.replaceAll("$1to{");
-    } while (!(css.equals(oldCss)));
+    } while (!css.equals(oldCss));
 
     // Replace 0(px,em,%) with 0 inside groups (for example -MOZ-RADIAL-GRADIENT(CENTER
     // 45DEG, CIRCLE CLOSEST-SIDE, ORANGE 0%, RED 100%))
@@ -415,7 +421,7 @@ class CssCompressor {
         + "|box-shadow|text-shadow):0([;}])");
     m = p.matcher(css);
     while (m.find()) {
-      m.appendReplacement(sb, m.group(1).toLowerCase() + ":0 0" + m.group(2));
+      m.appendReplacement(sb, lcase(m.group(1)) + ":0 0" + m.group(2));
     }
     m.appendTail(sb);
     css = sb.toString();
@@ -480,12 +486,11 @@ class CssCompressor {
             && m.group(6).equalsIgnoreCase(m.group(7))) {
 
           // #AABBCC pattern
-          sb.append("#").append((m.group(3) + m.group(5) + m.group(7)).toLowerCase());
+          sb.append("#").append(lcase(m.group(3) + m.group(5) + m.group(7)));
         } else {
           // Non-compressible color, restore, but lower case.
-          sb.append("#")
-              .append((m.group(2) + m.group(3) + m.group(4) + m.group(5) + m.group(6) + m.group(7))
-                  .toLowerCase());
+          sb.append("#").append(
+              lcase(m.group(2) + m.group(3) + m.group(4) + m.group(5) + m.group(6) + m.group(7)));
         }
       }
 
@@ -513,7 +518,7 @@ class CssCompressor {
         + "|outline|background):none([;}])");
     m = p.matcher(css);
     while (m.find()) {
-      m.appendReplacement(sb, m.group(1).toLowerCase() + ":0" + m.group(2));
+      m.appendReplacement(sb, lcase(m.group(1)) + ":0" + m.group(2));
     }
     m.appendTail(sb);
     css = sb.toString();

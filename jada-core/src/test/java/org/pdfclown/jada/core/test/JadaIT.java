@@ -1,13 +1,13 @@
 /*
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (JadaIT.java) is part of jada-core module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
  */
 package org.pdfclown.jada.core.test;
@@ -112,6 +112,7 @@ public abstract class JadaIT extends IT {
     this((Class<?>) null);
   }
 
+  @SuppressWarnings("this-escape")
   protected JadaIT(@Nullable Class<?> sourceType) {
     this(sourceType, null, List.of());
   }
@@ -124,6 +125,7 @@ public abstract class JadaIT extends IT {
    * @param sourceDirId
    *          (default: {@link ProjectDirId#TEST_TYPE_SOURCE})
    */
+  @SuppressWarnings("this-escape")
   protected JadaIT(@Nullable ProjectDirId sourceDirId, List<String> sourcePackages) {
     this(null, sourceDirId, sourcePackages);
   }
@@ -136,6 +138,7 @@ public abstract class JadaIT extends IT {
     this(null, sourcePackage);
   }
 
+  @SuppressWarnings("this-escape")
   private JadaIT(@Nullable Class<?> sourceType, @Nullable ProjectDirId sourceDirId,
       List<String> sourcePackages) {
     this.sourcePackages = requireNonNull(sourcePackages, "`sourcePackages`");

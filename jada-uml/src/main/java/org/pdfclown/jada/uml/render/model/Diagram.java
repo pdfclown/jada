@@ -1,19 +1,37 @@
 /*
+ * Copyright 2016-2026 Talsma ICT
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *        http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+// SPDX-License-Identifier: Apache-2.0
+// Component: UMLDoclet @ 6374a7c
+// SourceName: nl.talsmasoftware.umldoclet.uml.Diagram
+
+/*
+  CHANGES TO THE ORIGINAL FILE
+
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (Diagram.java) is part of jada-uml module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
- */
-/*
-  SPDX-FileCopyrightText: 2016-2022 Talsma ICT
 
-  SPDX-License-Identifier: Apache-2.0
+  Changes: adaptation and redesign for Jada.
  */
 package org.pdfclown.jada.uml.render.model;
 
@@ -37,14 +55,13 @@ import java.util.stream.Stream;
 import javax.tools.Diagnostic.Kind;
 import net.sourceforge.plantuml.FileFormat;
 import org.jspecify.annotations.Nullable;
-import org.pdfclown.common.util.annot.LazyNonNull;
+import org.pdfclown.common.util.annot.MonotonicNonNull;
 import org.pdfclown.common.util.io.IndentWriter;
 import org.pdfclown.jada.uml.UmlConfig;
 import org.pdfclown.jada.uml.internal.UmlMessage;
 import org.pdfclown.jada.uml.internal.util.io.StringBufferWriter;
 import org.pdfclown.jada.uml.render.generator.PlantumlGenerator;
 
-// SourceName: nl.talsmasoftware.umldoclet.uml.Diagram
 /**
  * Abstract UML Diagram class.
  *
@@ -55,7 +72,7 @@ public abstract class Diagram extends UmlNode {
   private final UmlConfig config;
   private final PlantumlGenerator plantumlGenerator;
   private final FileFormat[] formats;
-  private @LazyNonNull @Nullable Path diagramBaseFile;
+  private @MonotonicNonNull @Nullable Path diagramBaseFile;
 
   protected Diagram(UmlConfig config) {
     super(null);
@@ -74,6 +91,7 @@ public abstract class Diagram extends UmlNode {
   }
 
   /**
+   * Renders this diagram in the selected formats.
    */
   public void render() {
     // Skip empty diagram!
@@ -134,6 +152,9 @@ public abstract class Diagram extends UmlNode {
    */
   protected abstract Path getPlantUmlFile();
 
+  /**
+   * Writes custom directives.
+   */
   protected IndentWriter writeCustomDirectives(List<String> customDirectives, IndentWriter out)
       throws IOException {
     if (!customDirectives.isEmpty()) {
@@ -158,7 +179,7 @@ public abstract class Diagram extends UmlNode {
   private Path getDiagramBaseFile() {
     if (diagramBaseFile == null) {
       Path targetDir = config.getConfig().getOutputDirectory();
-      Path relativeBaseFile = cognateFile(relativize(targetDir, getPlantUmlFile()), EMPTY);
+      Path relativeBaseFile = cognateFile(relativize(getPlantUmlFile(), targetDir), EMPTY);
       if (config.getImageConfig().getSubDirectory() != null) {
         var imageDir = targetDir.resolve(config.getImageConfig().getSubDirectory());
         diagramBaseFile = imageDir.resolve(relativeBaseFile.toString()
@@ -175,7 +196,7 @@ public abstract class Diagram extends UmlNode {
    */
   private Path getDiagramFile(FileFormat format) {
     Path base = getDiagramBaseFile();
-    return base.getParent().resolve(base.getFileName() + format.getFileSuffix());
+    return requireNonNull(base.getParent()).resolve(base.getFileName() + format.getFileSuffix());
   }
 
   private void renderDiagramFile(String plantumlSource, FileFormat format) throws IOException {

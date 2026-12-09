@@ -1,25 +1,43 @@
 /*
+ * Copyright 2016-2026 Talsma ICT
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *        http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+// SPDX-License-Identifier: Apache-2.0
+// Component: UMLDoclet @ 6374a7c
+// SourceName: nl.talsmasoftware.umldoclet.html.ClassDiagramInserter
+
+/*
+  CHANGES TO THE ORIGINAL FILE
+
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (ClassDiagramFile.java) is part of jada-uml module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
- */
-/*
-  SPDX-FileCopyrightText: 2016-2022 Talsma ICT
 
-  SPDX-License-Identifier: Apache-2.0
+  Changes: adaptation and redesign for Jada.
  */
 package org.pdfclown.jada.uml.proc;
 
 import static org.pdfclown.common.util.Chars.DOT;
 import static org.pdfclown.common.util.io.Files.FILE_EXTENSION__HTML;
-import static org.pdfclown.common.util.io.Files.baseName;
+import static org.pdfclown.common.util.io.Files.basename;
 import static org.pdfclown.common.util.io.Files.extension;
 import static org.pdfclown.common.util.io.Files.relativize;
 
@@ -33,7 +51,6 @@ import org.jspecify.annotations.Nullable;
 import org.pdfclown.jada.core.JadaConfig;
 import org.pdfclown.jada.uml.UmlConfig.ImageConfig;
 
-// SourceName: nl.talsmasoftware.umldoclet.html.ClassDiagramInserter
 /**
  * Generated class diagram file.
  *
@@ -88,7 +105,7 @@ final class ClassDiagramFile extends DiagramFile {
     }
 
     private String getImageTag() {
-      return getImageTag(baseName(diagramRelativePath, true), "uml-class",
+      return getImageTag(basename(diagramRelativePath, true), "uml-class",
           "max-width:60%;float:right;");
     }
   }
@@ -104,8 +121,8 @@ final class ClassDiagramFile extends DiagramFile {
 
     this.extension = extension(diagramFile);
     this.pathToCompare = hasImagesDir
-        ? baseName(diagramFile).replace(DOT, File.separatorChar) + this.extension
-        : relativize(this.baseDir, this.diagramFile).toString();
+        ? basename(diagramFile).replace(DOT, File.separatorChar) + this.extension
+        : relativize(this.diagramFile, this.baseDir).toString();
   }
 
   @Override
@@ -115,7 +132,7 @@ final class ClassDiagramFile extends DiagramFile {
 
   @Override
   protected boolean matches(Path htmlFile) {
-    return pathToCompare.equals(relativize(baseDir, htmlFile).toString()
+    return pathToCompare.equals(relativize(htmlFile, baseDir).toString()
         .replaceFirst(REGEX__FILE_MATCH_REPLACE, extension));
   }
 }

@@ -1,13 +1,13 @@
 /*
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (BiblioRenderer.java) is part of jada-biblio module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
  */
 package org.pdfclown.jada.biblio.render;
@@ -16,6 +16,7 @@ import static java.nio.file.Files.writeString;
 import static java.util.Objects.requireNonNull;
 import static org.pdfclown.common.util.Chars.HYPHEN;
 import static org.pdfclown.common.util.Exceptions.runtime;
+import static org.pdfclown.common.util.Objects.resourceStream;
 import static org.pdfclown.common.util.Strings.S;
 import static org.pdfclown.common.util.io.Files.FILE_EXTENSION__XSL;
 import static org.pdfclown.common.util.xml.Xmls.fragmentTransformer;
@@ -37,6 +38,7 @@ import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.nodes.Node;
 import org.jsoup.select.Elements;
+import org.pdfclown.common.util.security.SecurityFeatureException;
 import org.pdfclown.jada.biblio.BiblioConfig;
 import org.pdfclown.jada.core.JadaConfig;
 import org.pdfclown.jada.core.util.html.Jsoups;
@@ -121,11 +123,10 @@ public class BiblioRenderer {
         {
           var source = new DOMSource(biblioConfig.getBiblio());
           var target = new StreamResult(targetStream);
-          var style = new StreamSource(getClass().getResourceAsStream(
-              FORMAT__BIBLIO_XSL.formatted("html")));
+          var style = new StreamSource(resourceStream(FORMAT__BIBLIO_XSL.formatted("html"), this));
           try {
             fragmentTransformer(style).transform(source, target);
-          } catch (TransformerException ex) {
+          } catch (SecurityFeatureException | TransformerException ex) {
             throw runtime(ex);
           }
         }
@@ -201,7 +202,8 @@ public class BiblioRenderer {
               throw runtime("Unexpected separator node (should be '{}'): '{}'",
                   separatorNodes.get(separatorNodesIndex), nextNode);
 
-            Path relBiblioOutputFile = indexFile.getParent().relativize(biblioOutputFile);
+            Path relBiblioOutputFile = requireNonNull(indexFile.getParent())
+                .relativize(biblioOutputFile);
 
             // Append bibliography link!
             for (Node e : separatorNodes) {

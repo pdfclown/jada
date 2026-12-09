@@ -1,13 +1,13 @@
 /*
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (LangModels.java) is part of jada-core module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
  */
 package org.pdfclown.jada.core.util.lang;
@@ -137,6 +137,48 @@ public final class LangModels {
   /**
    * Gets the fully-qualified name corresponding to the element.
    */
+  public static String fqn(Element element) {
+    return fqn(element, true);
+  }
+
+  /**
+   * Gets the fully-qualified name corresponding to the element.
+   *
+   * @param signed
+   *          Whether member signature is included (otherwise, {@code "(..)"}).
+   */
+  public static String fqn(Element element, boolean signed) {
+    var b = new StringBuilder();
+    evalAncestors(element, true, $ -> switch ($.getKind()) {
+      case //
+          CLASS, //
+          INTERFACE -> {
+        b.insert(0, $);
+        yield EMPTY;
+      }
+      case //
+          CONSTRUCTOR, //
+          METHOD -> {
+        if (signed) {
+          b.insert(0, $);
+        } else {
+          b.insert(0, "(*)");
+          b.insert(0, $.getSimpleName());
+        }
+        b.insert(0, DOT);
+        yield null;
+      }
+      default -> {
+        b.insert(0, $);
+        yield null;
+      }
+    });
+    return b.toString();
+  }
+
+  /**
+   * Gets the fully-qualified name corresponding to the element.
+   */
   public static FQName fqName(@Nullable Element element) {
     String moduleName = null;
     String packageName = null;
@@ -167,45 +209,6 @@ public final class LangModels {
       }
     }
     return new FQName(moduleName, packageName, localName, memberName, signature);
-  }
-
-  /**
-   * Gets the fully-qualified name corresponding to the element.
-   */
-  public static String fqn(Element element) {
-    return fqn(element, true);
-  }
-
-  /**
-   * Gets the fully-qualified name corresponding to the element.
-   *
-   * @param signed
-   *          Whether member signature is included (otherwise, {@code "(..)"}).
-   */
-  public static String fqn(Element element, boolean signed) {
-    var b = new StringBuilder();
-    evalAncestors(element, true, $ -> {
-      switch ($.getKind()) {
-        case CLASS:
-        case INTERFACE:
-          b.insert(0, $);
-          return EMPTY;
-        case CONSTRUCTOR:
-        case METHOD:
-          if (signed) {
-            b.insert(0, $);
-          } else {
-            b.insert(0, "(*)");
-            b.insert(0, $.getSimpleName());
-          }
-          b.insert(0, DOT);
-          return null;
-        default:
-          b.insert(0, $);
-          return null;
-      }
-    });
-    return b.toString();
   }
 
   /**

@@ -1,23 +1,42 @@
 /*
+ * Copyright 2016-2026 Talsma ICT
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *        http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+// SPDX-License-Identifier: Apache-2.0
+// Component: UMLDoclet @ 6374a7c
+// SourceName: nl.talsmasoftware.umldoclet.javadoc.UMLFactory
+
+/*
+  CHANGES TO THE ORIGINAL FILE
+
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (UmlFactory.java) is part of jada-uml module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
- */
-/*
-  SPDX-FileCopyrightText: 2016-2022 Talsma ICT
 
-  SPDX-License-Identifier: Apache-2.0
+  Changes: adaptation and redesign for Jada.
  */
 package org.pdfclown.jada.uml.render;
 
 import static java.util.Objects.requireNonNull;
+import static java.util.function.Predicate.not;
 import static java.util.stream.Collectors.toCollection;
 import static java.util.stream.Collectors.toList;
 import static javax.lang.model.element.ElementKind.ENUM;
@@ -40,7 +59,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
-import java.util.function.Predicate;
 import java.util.stream.Stream;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
@@ -54,7 +72,7 @@ import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.Types;
 import org.apache.commons.lang3.mutable.MutableInt;
 import org.jspecify.annotations.Nullable;
-import org.pdfclown.common.util.annot.LazyNonNull;
+import org.pdfclown.common.util.annot.MonotonicNonNull;
 import org.pdfclown.jada.uml.UmlConfig.Visibility;
 import org.pdfclown.jada.uml.UmlExtension;
 import org.pdfclown.jada.uml.render.model.ClassDiagram;
@@ -70,7 +88,6 @@ import org.pdfclown.jada.uml.render.model.TypeName;
 import org.pdfclown.jada.uml.render.model.UmlLiteral;
 import org.pdfclown.jada.uml.render.model.UmlNode;
 
-// SourceName: nl.talsmasoftware.umldoclet.javadoc.UMLFactory
 /**
  * One big factory to produce UML from analyzed Javadoc elements.
  *
@@ -83,9 +100,6 @@ import org.pdfclown.jada.uml.render.model.UmlNode;
  */
 public class UmlFactory {
   private static final UmlPostProcessors POST_PROCESSORS = new UmlPostProcessors();
-
-  private static final Predicate<UmlNode> IS_ABSTRACT_METHOD =
-      $node -> $node instanceof Method method && method.isAbstract();
 
   static Visibility visibilityOf(Set<Modifier> modifiers) {
     return modifiers.contains(Modifier.PRIVATE) ? Visibility.PRIVATE
@@ -120,16 +134,17 @@ public class UmlFactory {
         : PUML_REF__IMPLEMENTS;
   }
 
+  // SourceName: IS_ABSTRACT_METHOD
+  private static boolean isAbstractMethod(UmlNode node) {
+    return node instanceof Method m && m.isAbstract();
+  }
+
   private static boolean isBooleanPrimitive(TypeMirror type) {
     return "boolean".equals(TypeNameVisitor.INSTANCE.visit(type).getQualifiedName());
   }
 
   private static boolean isVarArgsMethod(Element element) {
     return element instanceof ExecutableElement e && e.isVarArgs();
-  }
-
-  private static <T> Predicate<T> not(Predicate<T> predicate) {
-    return $ -> !predicate.test($);
   }
 
   private static @Nullable String propertyName(ExecutableElement method) {
@@ -175,11 +190,9 @@ public class UmlFactory {
   }
 
   private final UmlExtension extension;
-  private @LazyNonNull @Nullable Collection<ExecutableElement> methodsFromExcludedSuperclasses;
+  private @MonotonicNonNull @Nullable Collection<ExecutableElement> methodsFromExcludedSuperclasses;
   private final Function<TypeMirror, TypeNameWithCardinality> typeNameWithCardinality;
 
-  /**
-   */
   public UmlFactory(UmlExtension extension) {
     this.extension = requireNonNull(extension, "`extension`");
 
@@ -187,6 +200,7 @@ public class UmlFactory {
   }
 
   /**
+   * Creates the class diagram corresponding to an element.
    */
   public Diagram createClassDiagram(TypeElement classElement) {
     Type type = createAndPopulateType(null, classElement);
@@ -213,7 +227,7 @@ public class UmlFactory {
         classDiagram.addChild(sep);
         Type superType = createAndPopulateType(null, (TypeElement) superclassElement);
         // Only keep abstract methods of supertype.
-        superType.removeChildren(not(IS_ABSTRACT_METHOD));
+        superType.removeChildren(not(UmlFactory::isAbstractMethod));
         classDiagram.addChild(superType);
         sep = UmlLiteral.EMPTY;
         references.add(new Reference(
@@ -232,11 +246,10 @@ public class UmlFactory {
       }
       if (!extension.getExtConfig().getExcludedTypeReferences()
           .contains(ifName.getQualifiedName())) {
-        Element implementedInterface = extension.getEnv().getTypeUtils().asElement(interfaceType);
-        if (implementedInterface instanceof TypeElement) {
+        if (extension.getEnv().getTypeUtils().asElement(interfaceType) instanceof TypeElement e) {
           classDiagram.addChild(sep);
-          Type implementedType = createAndPopulateType(null, (TypeElement) implementedInterface);
-          implementedType.removeChildren(not(IS_ABSTRACT_METHOD));
+          Type implementedType = createAndPopulateType(null, e);
+          implementedType.removeChildren(not(UmlFactory::isAbstractMethod));
           classDiagram.addChild(implementedType);
           sep = UmlLiteral.EMPTY;
         }
@@ -249,7 +262,7 @@ public class UmlFactory {
     }
 
     // Add containing class reference
-    ElementKind enclosingKind = classElement.getEnclosingElement().getKind();
+    ElementKind enclosingKind = requireNonNull(classElement.getEnclosingElement()).getKind();
     if (enclosingKind.isClass() || enclosingKind.isInterface()) {
       TypeName enclosingTypeName =
           TypeNameVisitor.INSTANCE.visit(classElement.getEnclosingElement().asType());
@@ -258,12 +271,12 @@ public class UmlFactory {
       }
       if (!extension.getExtConfig().getExcludedTypeReferences()
           .contains(enclosingTypeName.getQualifiedName())) {
-        Element enclosingElement = classElement.getEnclosingElement();
-        if (enclosingElement instanceof TypeElement) {
+        if (classElement.getEnclosingElement() instanceof TypeElement e) {
           classDiagram.addChild(sep);
-          Type enclosingType = createAndPopulateType(null, (TypeElement) enclosingElement);
-          enclosingType.removeChildren(not(IS_ABSTRACT_METHOD));
+          Type enclosingType = createAndPopulateType(null, e);
+          enclosingType.removeChildren(not(UmlFactory::isAbstractMethod));
           classDiagram.addChild(enclosingType);
+          //noinspection UnusedAssignment
           sep = UmlLiteral.EMPTY;
         }
         references.add(new Reference(
@@ -307,6 +320,7 @@ public class UmlFactory {
   }
 
   /**
+   * Creates the package diagram corresponding to an element.
    */
   public Diagram createPackageDiagram(PackageElement packageElement) {
     final ModuleElement module = extension.getEnv().getElementUtils().getModuleOf(packageElement);
@@ -436,13 +450,12 @@ public class UmlFactory {
 
   private void addForeignType(@Nullable Map<String, Collection<Type>> foreignTypes,
       Element typeElement) {
-    if (foreignTypes != null && typeElement instanceof TypeElement) {
-      Type type = createAndPopulateType(null, (TypeElement) typeElement);
-      if (typeElement.getKind().isClass()) {
+    if (foreignTypes != null && typeElement instanceof TypeElement e) {
+      Type type = createAndPopulateType(null, e);
+      if (e.getKind().isClass()) {
         type.removeChildren($ -> $ instanceof Method method && !method.isAbstract());
       }
-      foreignTypes.computeIfAbsent(type.getPackageName(), $k -> new LinkedHashSet<>())
-          .add(type);
+      foreignTypes.computeIfAbsent(type.getPackageName(), $k -> new LinkedHashSet<>()).add(type);
     }
   }
 
@@ -455,7 +468,8 @@ public class UmlFactory {
     Boolean varargs = null;
     for (VariableElement param : params) {
       if (varargs == null) {
-        result = result.varargs(varargs = isVarArgsMethod(param.getEnclosingElement()));
+        result = result.setVarArgs(varargs = isVarArgsMethod(
+            requireNonNull(param.getEnclosingElement())));
       }
       result = result.add(param.getSimpleName().toString(),
           TypeNameVisitor.INSTANCE.visit(param.asType()));
@@ -499,9 +513,9 @@ public class UmlFactory {
       if (!extension.getExtConfig().getExcludedTypeReferences()
           .contains(superclassName.getQualifiedName())) {
         references.add(new Reference(
-            Reference.from(type.getName().getQualified(separator), null),
+            Reference.from(type.getName().getQualifiedName(separator), null),
             PUML_REF__EXTENDS,
-            Reference.to(superclassName.getQualified(separator), null)));
+            Reference.to(superclassName.getQualifiedName(separator), null)));
         if (!namespace.contains(superclassName)) {
           addForeignType(foreignTypes, superclassElement);
         }
@@ -514,10 +528,10 @@ public class UmlFactory {
       if (!extension.getExtConfig().getExcludedTypeReferences()
           .contains(interfaceName.getQualifiedName())) {
         references.add(new Reference(
-            Reference.from(type.getName().getQualified(separator), null),
+            Reference.from(type.getName().getQualifiedName(separator), null),
             interfaceReferenceTypeFrom(type),
-            Reference.to(interfaceName.getQualified(separator), null)));
-        // TODO Figure out what to do IF the interface is found BUT has a different typename
+            Reference.to(interfaceName.getQualifiedName(separator), null)));
+        // TODO: Figure out what to do IF the interface is found BUT has a different typename.
         if (!namespace.contains(interfaceName)) {
           addForeignType(foreignTypes, extension.getEnv().getTypeUtils().asElement($interfaceType));
         }
@@ -525,14 +539,14 @@ public class UmlFactory {
     });
 
     // Add reference to containing class from inner classes.
-    ElementKind enclosingKind = typeElement.getEnclosingElement().getKind();
+    ElementKind enclosingKind = requireNonNull(typeElement.getEnclosingElement()).getKind();
     if (enclosingKind.isClass() || enclosingKind.isInterface()) {
       TypeName parentType =
           TypeNameVisitor.INSTANCE.visit(typeElement.getEnclosingElement().asType());
       references.add(new Reference(
-          Reference.from(parentType.getQualified(separator), null),
+          Reference.from(parentType.getQualifiedName(separator), null),
           PUML_REF__ENCLOSES,
-          Reference.to(type.getName().getQualified(separator), null)));
+          Reference.to(type.getName().getQualifiedName(separator), null)));
       // No check needed whether parent type lives in our namespace.
     }
 
@@ -549,9 +563,10 @@ public class UmlFactory {
                 typeNameWithCardinality.apply(propertyType($method));
             if (namespace.contains(returnType.typeName)) {
               addReference(references, new Reference(
-                  Reference.from(type.getName().getQualified(separator), null),
+                  Reference.from(type.getName().getQualifiedName(separator), null),
                   PUML_REF__ASSOCIATES,
-                  Reference.to(returnType.typeName.getQualified(separator), returnType.cardinality),
+                  Reference.to(returnType.typeName.getQualifiedName(separator),
+                      returnType.cardinality),
                   propertyName));
               type.removeChildren($ -> $ instanceof Method m
                   && m.getName().equals($method.getSimpleName().toString()));
@@ -595,15 +610,16 @@ public class UmlFactory {
   private boolean includeSuperclass(TypeElement superclass) {
     if (extension.getEnv().isIncluded(superclass))
       return true;
-    // TODO Make configurable:
-    // See https://github.com/talsma-ict/umldoclet/issues/148
+    /*
+     * TODO: Make configurable (see <https://github.com/talsma-ict/umldoclet/issues/148>).
+     */
     return superclass.getModifiers().contains(Modifier.PUBLIC)
         || superclass.getModifiers().contains(Modifier.PROTECTED);
   }
 
   private boolean isExcludedEnumMethod(ExecutableElement method) {
     if (extension.getExtConfig().getExcludedTypeReferences().contains(Enum.class.getName())
-        && ElementKind.ENUM.equals(method.getEnclosingElement().getKind())
+        && ElementKind.ENUM.equals(requireNonNull(method.getEnclosingElement()).getKind())
         && method.getModifiers().contains(Modifier.STATIC)) {
       if ("values".equals(method.getSimpleName().toString()) && method.getParameters().isEmpty())
         return true;
@@ -620,12 +636,12 @@ public class UmlFactory {
 
   private boolean isMethodFromExcludedSuperclass(ExecutableElement method) {
     boolean result = false;
-    Element containingClass = method.getEnclosingElement();
+    Element containingClass = requireNonNull(method.getEnclosingElement());
     if (containingClass.getKind().isClass() || containingClass.getKind().isInterface()) {
       result = getMethodsFromExcludedSuperclasses().stream().anyMatch(
           $ -> similarMethodSignatures($, method)
               && extension.getEnv().getTypeUtils().isAssignable(containingClass.asType(),
-                  $.getEnclosingElement().asType()));
+                  requireNonNull($.getEnclosingElement()).asType()));
     }
     result = result || isExcludedEnumMethod(method);
     return result;

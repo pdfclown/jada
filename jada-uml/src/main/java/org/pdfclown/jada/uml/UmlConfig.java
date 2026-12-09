@@ -1,27 +1,43 @@
 /*
+ * Copyright 2016-2026 Talsma ICT
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *        http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+// SPDX-License-Identifier: Apache-2.0
+// Component: UMLDoclet @ 6374a7c
+// SourceName: nl.talsmasoftware.umldoclet.configuration.Configuration
+// SourceName: nl.talsmasoftware.umldoclet.javadoc.DocletConfig
+
+/*
+  CHANGES TO THE ORIGINAL FILE
+
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (UmlConfig.java) is part of jada-uml module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
- */
-/*
-  SPDX-FileCopyrightText: 2016-2022 Talsma ICT
 
-  SPDX-License-Identifier: Apache-2.0
+  Changes: adaptation and redesign for Jada.
  */
 package org.pdfclown.jada.uml;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static java.nio.file.Files.exists;
-import static java.util.Collections.emptyMap;
-import static java.util.Collections.emptySet;
-import static java.util.Collections.singletonMap;
 import static java.util.Collections.unmodifiableList;
 import static java.util.Collections.unmodifiableMap;
 import static java.util.Collections.unmodifiableSet;
@@ -59,13 +75,12 @@ import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import javax.tools.Diagnostic.Kind;
 import org.jspecify.annotations.Nullable;
-import org.pdfclown.common.util.annot.LazyNonNull;
-import org.pdfclown.common.util.annot.UnmodifiableView;
+import org.pdfclown.common.util.annot.MonotonicNonNull;
+import org.pdfclown.common.util.annot.ReadOnly;
+import org.pdfclown.common.util.annot.Unmodifiable;
 import org.pdfclown.jada.core.JadaExtConfig;
 import org.pdfclown.jada.uml.internal.UmlMessage;
 
-// SourceName: nl.talsmasoftware.umldoclet.configuration.Configuration
-// SourceName: nl.talsmasoftware.umldoclet.javadoc.DocletConfig
 /**
  * {@link UmlExtension} configuration.
  *
@@ -164,7 +179,7 @@ public class UmlConfig extends JadaExtConfig {
      * {@link Format#PNG PNG} images and can include links to Javadoc HTML pages).
      * </p>
      */
-    public @UnmodifiableView Set<Format> getFormats() {
+    public @ReadOnly Set<Format> getFormats() {
       return formats;
     }
 
@@ -192,7 +207,7 @@ public class UmlConfig extends JadaExtConfig {
 
     void setSubDirectory(String value) {
       if (Path.of(value).isAbsolute())
-        throw wrongArg(null, value, "MUST be relative");
+        throw wrongArg("value", value, "MUST be relative");
 
       subDirectory = value;
     }
@@ -402,7 +417,7 @@ public class UmlConfig extends JadaExtConfig {
     private final URI baseUri;
     private final UmlConfig config;
     private final URI docUri;
-    private @LazyNonNull @Nullable Map<String, Set<String>> modules;
+    private @MonotonicNonNull @Nullable Map<String, Set<String>> modules;
     private final Map<String, URI> packageUriCache = new HashMap<>();
 
     ExternalLink(UmlConfig config, String apidoc, String packageList) {
@@ -445,18 +460,18 @@ public class UmlConfig extends JadaExtConfig {
     }
 
     // SourceName: modules
-    private @UnmodifiableView Map<String, Set<String>> getModules() {
+    private @Unmodifiable Map<String, Set<String>> getModules() {
       if (modules == null) {
         synchronized (this) {
           var modules = readModules();
-          this.modules = !modules.isEmpty() ? modules : singletonMap(EMPTY, readPackages());
+          this.modules = !modules.isEmpty() ? modules : Map.of(EMPTY, readPackages());
         }
       }
       return modules;
     }
 
     // SourceName: tryReadModules
-    private @UnmodifiableView Map<String, Set<String>> readModules() {
+    private @Unmodifiable Map<String, Set<String>> readModules() {
       final URI elementListUri = nonNull(addPathComponent(baseUri, FILENAME__ELEMENT_LIST));
       final var modules = new LinkedHashMap<String, Set<String>>();
       try (var reader = new BufferedReader(openReaderTo(config.getConfig().getOutputDirectory(),
@@ -469,7 +484,7 @@ public class UmlConfig extends JadaExtConfig {
             config.getLog().print(Kind.OTHER, this, UmlMessage.ELEMENT_LIST_HTML_IGNORED,
                 elementListUri);
 
-            return emptyMap();
+            return Map.of();
           } else if (line.startsWith("module:")) {
             module = line.substring("module:".length()).trim();
           } else if (PACKAGENAME_VALIDATOR.test(line)) {
@@ -486,11 +501,11 @@ public class UmlConfig extends JadaExtConfig {
         config.getLog().print(Kind.WARNING, this, UmlMessage.CANNOT_READ_ELEMENT_LIST,
             elementListUri, ex);
       }
-      return modules.isEmpty() ? emptyMap() : unmodifiableMap(modules);
+      return modules.isEmpty() ? Map.of() : unmodifiableMap(modules);
     }
 
     // SourceName: tryReadPackages
-    private @UnmodifiableView Set<String> readPackages() {
+    private @ReadOnly Set<String> readPackages() {
       final URI packageListUri = nonNull(addPathComponent(baseUri, FILENAME__PACKAGE_LIST));
       final var packages = new LinkedHashSet<String>();
       try {
@@ -508,67 +523,67 @@ public class UmlConfig extends JadaExtConfig {
         config.getLog().print(Kind.WARNING, this, UmlMessage.CANNOT_READ_PACKAGE_LIST,
             packageListUri, ex);
       }
-      return packages.isEmpty() ? emptySet() : unmodifiableSet(packages);
+      return packages.isEmpty() ? Set.of() : unmodifiableSet(packages);
     }
   }
 
   /**
-   * @see #isCyclicPackageDependenciesChecked()
+   * {@link #isCyclicPackageDependenciesChecked() cyclicPackageDependenciesChecked} option.
    */
   public static final String OPTION__CYCLIC_PACKAGE_DEPENDENCIES_CHECKED =
       "--uml-package-deps-check-cyclic";
   /**
-   * @see #isEmptyDiagramRendered()
+   * {@link #isEmptyDiagramRendered() emptyDiagramRendered} option.
    */
   public static final String OPTION__EMPTY_DIAGRAM_RENDERED =
       "--uml-empty-diagrams-render";
   /**
-   * @see #getExcludedPackageDependencies()
+   * {@link #getExcludedPackageDependencies() excludedPackageDependencies} option.
    */
   public static final String OPTION__EXCLUDED_PACKAGE_DEPENDENCIES =
       "--uml-package-deps-exclude";
   /**
-   * @see #getExcludedTypeReferences()
+   * {@link #getExcludedTypeReferences() excludedTypeReferences} option.
    */
   public static final String OPTION__EXCLUDED_TYPE_REFERENCES =
       "--uml-type-refs-exclude";
   /**
-   * @see ImageConfig#getSubDirectory() getImageConfig().getDirectory()
+   * {@link ImageConfig#getSubDirectory() imageConfig.directory} option.
    */
   public static final String OPTION__IMAGE_DIR =
       "--uml-image-dir";
   /**
-   * @see ImageConfig#getFormats() getImageConfig().getFormats()
+   * {@link ImageConfig#getFormats() imageConfig.formats} option.
    */
   public static final String OPTION__IMAGE_FORMAT =
       "--uml-image-format";
   /**
-   * @see #getPackageDependenciesMaxCount()
+   * {@link #getPackageDependenciesMaxCount() packageDependenciesMaxCount} option.
    */
   public static final String OPTION__PACKAGE_DEPENDENCIES_MAX_COUNT =
       "--uml-package-deps-max-count";
   /**
-   * @see #getPlantumlCustomDirectives()
+   * {@link #getPlantumlCustomDirectives() plantumlCustomDirectives} option.
    */
   public static final String OPTION__PLANTUML_CUSTOM_DIRECTIVE =
       "--uml-custom-directive";
   /**
-   * PlantUML server timeout.
+   * PlantUML server timeout (seconds) option.
    */
   public static final String OPTION__PLANTUML_SERVER_TIMEOUT =
       "--uml-server-timeout";
   /**
-   * @see #getPlantumlServerUrl()
+   * {@link #getPlantumlServerUrl() plantumlServerUrl} option.
    */
   public static final String OPTION__PLANTUML_SERVER_URL =
       "--uml-server-url";
   /**
-   * @see MethodConfig#isPropertiesFlattened() getMethodConfig().isPropertiesFlattened()
+   * {@link MethodConfig#isPropertiesFlattened() methodConfig.propertiesFlattened} option.
    */
   public static final String OPTION__PROPERTIES_FLATTENED =
       "--uml-properties-flatten";
   /**
-   * @see #getStaticFieldsMaxCount()
+   * {@link #getStaticFieldsMaxCount() staticFieldsMaxCount} option.
    */
   public static final String OPTION__STATIC_FIELDS_MAX_COUNT =
       "--uml-static-fields-max-count";
@@ -599,8 +614,6 @@ public class UmlConfig extends JadaExtConfig {
   private @Nullable String plantumlServerUrl;
   private int staticFieldsMaxCount = STATIC_FIELDS_MAX_COUNT__DEFAULT;
 
-  /**
-   */
   public UmlConfig(UmlExtension extension) {
     super(extension);
   }
@@ -609,17 +622,6 @@ public class UmlConfig extends JadaExtConfig {
    * <span class="warning">(For internal use only)</span>
    */
   protected UmlConfig() {
-  }
-
-  // SourceName: renderEmptyDiagrams()
-  /**
-   * Whether empty diagrams are rendered.
-   * <p>
-   * CLI option: {@value #OPTION__EMPTY_DIAGRAM_RENDERED}
-   * </p>
-   */
-  public boolean isEmptyDiagramRendered() {
-    return emptyDiagramRendered;
   }
 
   // SourceName: excludedPackageDependencies()
@@ -710,7 +712,7 @@ public class UmlConfig extends JadaExtConfig {
    * CLI option: {@value #OPTION__PLANTUML_CUSTOM_DIRECTIVE} (repeatable)
    * </p>
    */
-  public @UnmodifiableView List<String> getPlantumlCustomDirectives() {
+  public @ReadOnly List<String> getPlantumlCustomDirectives() {
     return plantumlCustomDirectives;
   }
 
@@ -765,6 +767,17 @@ public class UmlConfig extends JadaExtConfig {
    */
   public boolean isCyclicPackageDependenciesChecked() {
     return cyclicPackageDependenciesChecked;
+  }
+
+  // SourceName: renderEmptyDiagrams()
+  /**
+   * Whether empty diagrams are rendered.
+   * <p>
+   * CLI option: {@value #OPTION__EMPTY_DIAGRAM_RENDERED}
+   * </p>
+   */
+  public boolean isEmptyDiagramRendered() {
+    return emptyDiagramRendered;
   }
 
   /**

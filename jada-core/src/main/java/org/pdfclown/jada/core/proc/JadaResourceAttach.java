@@ -1,17 +1,18 @@
 /*
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (JadaResourceAttach.java) is part of jada-core module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
  */
 package org.pdfclown.jada.core.proc;
 
+import static java.util.Objects.requireNonNull;
 import static org.pdfclown.common.util.Conditions.requireType;
 import static org.pdfclown.common.util.Exceptions.runtime;
 import static org.pdfclown.common.util.Strings.EMPTY;
@@ -34,7 +35,7 @@ import org.apache.commons.lang3.function.Failable;
 import org.apache.commons.lang3.mutable.MutableInt;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
-import org.pdfclown.common.util.annot.InitNonNull;
+import org.pdfclown.common.util.annot.Initializer;
 import org.pdfclown.jada.core.Jada;
 import org.pdfclown.jada.core.JadaConfig;
 import org.pdfclown.jada.core.JadaConfig.Attachment;
@@ -55,7 +56,7 @@ import org.pdfclown.jada.core.util.html.Jsoups;
  */
 public class JadaResourceAttach implements JadaOperation<Void> {
   @SuppressWarnings("NotNullFieldNotInitialized")
-  protected @InitNonNull JadaConfig config;
+  protected JadaConfig config;
 
   @Override
   public JadaConfig getConfig() {
@@ -67,9 +68,10 @@ public class JadaResourceAttach implements JadaOperation<Void> {
     return config.getJada();
   }
 
+  @Initializer
   @Override
   public void init(SystemConfig config) {
-    this.config = requireType(config, JadaConfig.class, "config");
+    this.config = requireNonNull(requireType(config, JadaConfig.class, "config"));
   }
 
   @Override
@@ -204,7 +206,7 @@ public class JadaResourceAttach implements JadaOperation<Void> {
 
       /*
        * NOTE: Missing detection on overview file may be caused either by an unknown stylesheet
-       * version or by placeholder overview file (i.e., empty file containing a redirect to a
+       * version or by placeholder overview file (that is, empty file containing a redirect to a
        * package -- such collapse occurs if the project contains just a single package).
        */
       Document doc = Jsoups.parse(content);

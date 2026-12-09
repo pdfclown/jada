@@ -1,13 +1,13 @@
 /*
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (JadaDebug.java) is part of jada-build module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
  */
 package org.pdfclown.jada.build.tool;
@@ -18,6 +18,7 @@ import static java.nio.file.Files.getLastModifiedTime;
 import static java.util.Objects.requireNonNull;
 import static org.pdfclown.common.util.Exceptions.runtime;
 import static org.pdfclown.common.util.Exceptions.wrongArg;
+import static org.pdfclown.common.util.Objects.anyThat;
 import static org.pdfclown.common.util.Objects.textLiteral;
 
 import java.io.File;
@@ -29,15 +30,15 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.spi.ToolProvider;
 import org.apache.commons.lang3.function.Failable;
 import org.jspecify.annotations.Nullable;
+import org.pdfclown.common.build.Builds;
 import org.pdfclown.common.build.tool.Debug;
-import org.pdfclown.common.build.util.system.Builds;
 import org.pdfclown.common.util.ArgumentException;
-import org.pdfclown.common.util.annot.InitNonNull;
 import org.pdfclown.common.util.system.Clis;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -81,12 +82,14 @@ public class JadaDebug extends Debug {
   /**
    * {@link JadaDebug} CLI arguments.
    */
+  @SuppressWarnings("NullAway.Init")
   public static class CliArgs extends Debug.CliArgs {
     static class ArgsConverter implements ITypeConverter<List<String>> {
       public static List<String> parse(String value) {
         return Clis.parseArgs(value);
       }
 
+      @Override
       public List<String> convert(String value) {
         return parse(value);
       }
@@ -98,7 +101,6 @@ public class JadaDebug extends Debug {
     @Parameters(index = "0", description = "Root directory of Jada project,"
         + " where the code base to debug is present")
     @SuppressWarnings("NotNullFieldNotInitialized")
-    @InitNonNull
     public Path jadaProjectDir;
 
     /**
@@ -109,7 +111,6 @@ public class JadaDebug extends Debug {
         + " where its configuration is present (namely, 'options' and 'packages' or 'argfile'"
         + " files) and its output is expected to be generated", arity = "0...1")
     @SuppressWarnings("NotNullFieldNotInitialized")
-    @InitNonNull
     public Path javadocTargetDir;
 
     /**
@@ -209,17 +210,12 @@ public class JadaDebug extends Debug {
       }
       debug.run();
     } catch (Exception ex) {
-      if (ex instanceof ArgumentException argEx) {
-        switch (argEx.getArgName()) {
-          case ARGNAME__JADA_PROJECT_DIR:
-          case ARGNAME__JAVADOC_TARGET_DIR:
-            exit(ex.getMessage(), null, cli);
-            // FALLTHRU -- compiler is oblivious that at this point the process already exited.
-          default:
-            // NOP
-        }
+      if (ex instanceof ArgumentException argEx && anyThat(argEx.getArgName(), Objects::equals,
+          ARGNAME__JADA_PROJECT_DIR, ARGNAME__JAVADOC_TARGET_DIR)) {
+        exit(ex.getMessage(), null, cli);
+      } else {
+        exit(null, ex, null);
       }
-      exit(null, ex, null);
     }
   }
 
@@ -324,8 +320,8 @@ public class JadaDebug extends Debug {
    * </p>
    */
   private Path prepareOptionsFile() {
-    assert jadaProjectDir != null;
-    assert javadocTargetDir != null;
+    requireNonNull(jadaProjectDir, "jadaProjectDir");
+    requireNonNull(javadocTargetDir, "javadocTargetDir");
 
     final Path ret = javadocTargetDir.resolve(FILENAME__OPTIONS + "-debug");
     final Path originalOptionsFile = javadocTargetDir.resolve(FILENAME__OPTIONS);
@@ -418,7 +414,7 @@ public class JadaDebug extends Debug {
    *           if no file was found.
    */
   private Path prepareSourcesFile() {
-    assert javadocTargetDir != null;
+    requireNonNull(javadocTargetDir, "javadocTargetDir");
 
     var ret = javadocTargetDir.resolve(FILENAME__ARGFILE);
     if (exists(ret))

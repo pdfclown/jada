@@ -1,13 +1,13 @@
 /*
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (JadaExtConfig.java) is part of jada-core module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
  */
 package org.pdfclown.jada.core;
@@ -17,10 +17,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
-import org.pdfclown.common.util.annot.Derived;
 
 /**
  * {@linkplain JadaExtension Jada extension} configuration.
@@ -31,12 +29,12 @@ public class JadaExtConfig implements JadaObject {
   @SuppressWarnings("NotNullFieldNotInitialized")
   private JadaExtension extension;
 
-  @Derived
   private transient @Nullable List<Path> resourceDirectories;
 
   /**
    * <span class="warning">(For internal use only)</span>
    */
+  @SuppressWarnings("NullAway")
   protected JadaExtConfig() {
   }
 
@@ -84,7 +82,7 @@ public class JadaExtConfig implements JadaObject {
       resourceDirectories = getJada().getConfig().getResourceDirectories().stream()
           .map($ -> $.resolve("ext" + File.separator + extension.getName()))
           .filter(Files::isDirectory)
-          .collect(Collectors.toUnmodifiableList());
+          .toList();
     }
     return resourceDirectories;
   }

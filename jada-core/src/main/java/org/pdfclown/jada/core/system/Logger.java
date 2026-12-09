@@ -1,33 +1,33 @@
 /*
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (Logger.java) is part of jada-core module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
  */
 package org.pdfclown.jada.core.system;
 
 import static java.nio.file.Files.isDirectory;
 import static java.util.Objects.requireNonNull;
-import static java.util.Objects.requireNonNullElse;
 import static org.pdfclown.common.util.Chars.COLON;
 import static org.pdfclown.common.util.Chars.ROUND_BRACKET_CLOSE;
 import static org.pdfclown.common.util.Chars.ROUND_BRACKET_OPEN;
 import static org.pdfclown.common.util.Chars.SPACE;
 import static org.pdfclown.common.util.Chars.SQUARE_BRACKET_CLOSE;
 import static org.pdfclown.common.util.Chars.SQUARE_BRACKET_OPEN;
-import static org.pdfclown.common.util.Objects.anyThat;
 import static org.pdfclown.common.util.Objects.asType;
+import static org.pdfclown.common.util.Objects.equalsAny;
 import static org.pdfclown.common.util.Objects.sqn;
 import static org.pdfclown.common.util.Objects.xflat;
 import static org.pdfclown.common.util.Strings.EMPTY;
-import static org.pdfclown.common.util.function.Functions.to;
-import static org.pdfclown.common.util.io.Files.baseName;
+import static org.pdfclown.common.util.function.Functions.toOrNull;
+import static org.pdfclown.common.util.function.Functions.tryToElseGet;
+import static org.pdfclown.common.util.io.Files.basename;
 import static org.pdfclown.common.util.reflect.Reflects.stackFrame;
 
 import com.sun.source.util.DocTreePath;
@@ -40,10 +40,10 @@ import javax.lang.model.element.Element;
 import javax.tools.Diagnostic.Kind;
 import javax.tools.FileObject;
 import jdk.javadoc.doclet.Reporter;
+import org.joor.Reflect;
 import org.jspecify.annotations.Nullable;
 import org.pdfclown.common.util.Objects;
 import org.pdfclown.common.util.io.Files;
-import org.pdfclown.common.util.reflect.Reflects;
 import org.pdfclown.jada.core.JadaComponent;
 import org.pdfclown.jada.core.internal.Internals;
 
@@ -119,30 +119,27 @@ public class Logger implements Reporter {
     final String sourceSimpleName;
     final String componentName;
     if (source != null) {
-      var sourceType = asType(xflat(source));
-      assert sourceType != null /* PolyNull */;
+      var sourceType = requireNonNull(asType(xflat(source)) /* @PolyNull */);
 
-      String sourceSqn = sqn(sourceType);
-      sourceSimpleName = requireNonNullElse(Reflects.call(source, "getName", null, null),
-          sourceSqn);
+      sourceSimpleName = tryToElseGet(Reflect.on(source), $ -> $.call("getName").get(),
+          () -> sqn(sourceType));
 
       var fqn = sourceType.getName();
       componentName = Internals.getComponentNames().entrySet().stream()
           .filter($ -> fqn.startsWith($.getKey()))
           .map(Map.Entry::getValue)
           .findFirst().orElseGet(() -> {
-            Path location = to(sourceType.getProtectionDomain().getCodeSource().getLocation(),
+            Path location = toOrNull(sourceType.getProtectionDomain().getCodeSource().getLocation(),
                 Files::path);
             if (location == null)
               return null;
             else if (isDirectory(location)) {
-              while (anyThat(location.getFileName().toString(), java.util.Objects::equals, "target",
-                  "classes")) {
-                location = location.getParent();
+              while (equalsAny(location.getFileName().toString(), "target", "classes")) {
+                location = requireNonNull(location.getParent(), "location.parent");
               }
               return location.getFileName().toString();
             } else {
-              return baseName(location);
+              return basename(location);
             }
           });
     } else {
@@ -195,6 +192,7 @@ public class Logger implements Reporter {
   /**
    * <span class="warning">(For internal use only)</span>
    */
+  @SuppressWarnings("NullAway")
   protected Logger() {
   }
 
@@ -220,6 +218,8 @@ public class Logger implements Reporter {
   }
 
   /**
+   * Logs a message.
+   *
    * @param kind
    *          Message kind.
    * @param path
@@ -245,6 +245,8 @@ public class Logger implements Reporter {
   }
 
   /**
+   * Logs a message.
+   *
    * @param kind
    *          Message kind.
    * @param path
@@ -266,6 +268,8 @@ public class Logger implements Reporter {
   }
 
   /**
+   * Logs a message.
+   *
    * @param kind
    *          Message kind.
    * @param path
@@ -296,6 +300,8 @@ public class Logger implements Reporter {
   }
 
   /**
+   * Logs a message.
+   *
    * @param kind
    *          Message kind.
    * @param element
@@ -321,6 +327,8 @@ public class Logger implements Reporter {
   }
 
   /**
+   * Logs a message.
+   *
    * @param kind
    *          Message kind.
    * @param element
@@ -342,6 +350,8 @@ public class Logger implements Reporter {
   }
 
   /**
+   * Logs a message.
+   *
    * @param kind
    *          Message kind.
    * @param element
@@ -372,6 +382,8 @@ public class Logger implements Reporter {
   }
 
   /**
+   * Logs a message.
+   *
    * @param kind
    *          Message kind.
    * @param file
@@ -398,11 +410,13 @@ public class Logger implements Reporter {
    *          </ul>
    */
   public final void print(Kind kind, FileObject file, int start, int pos, int end,
-      @Nullable Object source, Message message, Object... args) {
+      @Nullable Object source, Message message, @Nullable Object... args) {
     print(kind, file, start, pos, end, source, format(message, args));
   }
 
   /**
+   * Logs a message.
+   *
    * @param kind
    *          Message kind.
    * @param file
@@ -432,6 +446,8 @@ public class Logger implements Reporter {
   }
 
   /**
+   * Logs a message.
+   *
    * @param kind
    *          Message kind.
    * @param file
@@ -468,6 +484,8 @@ public class Logger implements Reporter {
   }
 
   /**
+   * Logs a message.
+   *
    * @param kind
    *          Message kind.
    * @param source
@@ -490,6 +508,8 @@ public class Logger implements Reporter {
   }
 
   /**
+   * Logs a message.
+   *
    * @param kind
    *          Message kind.
    * @param source
@@ -509,6 +529,8 @@ public class Logger implements Reporter {
   }
 
   /**
+   * Logs a message.
+   *
    * @param kind
    *          Message kind.
    * @param source
@@ -572,13 +594,15 @@ public class Logger implements Reporter {
    *          {@code message}!).</li>
    *          </ul>
    */
-  protected String format(Object message, Object... args) {
+  protected String format(Object message, @Nullable Object... args) {
     return message instanceof Message m
         ? m.toString(config, args)
         : config.getMessageManager().format((String) message, args);
   }
 
   /**
+   * Gets whether the given message kind is loggable.
+   *
    * @param kind
    *          Message kind.
    * @implNote Despite the default {@link Reporter} implementation

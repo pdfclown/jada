@@ -1,32 +1,51 @@
 /*
+ * Copyright 2016-2026 Talsma ICT
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *        http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+// SPDX-License-Identifier: Apache-2.0
+// Component: UMLDoclet @ 6374a7c
+// SourceName: nl.talsmasoftware.umldoclet.uml.TypeName
+
+/*
+  CHANGES TO THE ORIGINAL FILE
+
   SPDX-FileCopyrightText: 2025-2026 Stefano Chizzolini and contributors
 
-  SPDX-License-Identifier: LGPL-3.0-only
+  SPDX-License-Identifier: LGPL-3.0-or-later
 
   This file (TypeName.java) is part of jada-uml module in Jada project
   <https://github.com/pdfclown/jada>
 
   DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER. If you reuse (entirely or partially)
-  this file, you MUST add your own copyright notice in a separate comment block above this file
+  this file, you MUST add your own copyright notice in a separate comment block below this file
   header, listing the main changes you applied to the original source.
- */
-/*
-  SPDX-FileCopyrightText: 2016-2022 Talsma ICT
 
-  SPDX-License-Identifier: Apache-2.0
+  Changes: adaptation and redesign for Jada.
  */
 package org.pdfclown.jada.uml.render.model;
 
 import static java.util.Objects.requireNonNull;
+import static org.apache.commons.lang3.StringUtils.isEmpty;
 import static org.pdfclown.common.util.Chars.DOT;
 import static org.pdfclown.common.util.Exceptions.runtime;
+import static org.pdfclown.common.util.Objects.nonNull;
 import static org.pdfclown.common.util.Objects.textLiteral;
 
 import java.io.IOException;
 import org.jspecify.annotations.Nullable;
 import org.pdfclown.jada.uml.UmlConfig.TypeMode;
 
-// SourceName: nl.talsmasoftware.umldoclet.uml.TypeName
 /**
  * Class representing a type name.
  * <p>
@@ -50,6 +69,9 @@ public class TypeName {
    * @author Stefano Chizzolini (adaptation and redesign for Jada)
    */
   public static class Array extends TypeName {
+    /**
+     * Creates an instance with the given component type.
+     */
     public static Array of(TypeName componentType) {
       return new Array(requireNonNull(componentType, "`componentType`"));
     }
@@ -73,6 +95,8 @@ public class TypeName {
    */
   public static class Variable extends TypeName {
     /**
+     * Creates an upper-bound variable.
+     *
      * @param bound
      *          Upper bound.
      */
@@ -81,6 +105,8 @@ public class TypeName {
     }
 
     /**
+     * Creates a lower-bound variable.
+     *
      * @param bound
      *          Lower bound.
      */
@@ -101,8 +127,9 @@ public class TypeName {
     }
 
     @Override
-    public boolean equals(Object o) {
-      return super.equals(o) && this.extends_ == ((Variable) o).extends_;
+    public boolean equals(@Nullable Object o) {
+      return super.equals(o)
+          && this.extends_ == nonNull((Variable) o).extends_;
     }
 
     @Override
@@ -130,8 +157,6 @@ public class TypeName {
   // SourceName: simple
   private final String simpleName;
 
-  /**
-   */
   public TypeName(String packageName, String simpleName, String qualifiedName,
       TypeName... generics) {
     this.packageName = packageName;
@@ -140,8 +165,14 @@ public class TypeName {
     this.generics = requireNonNull(generics, "`generics`").clone();
   }
 
+  /**
+   * @implNote In order to enforce equivalence symmetry yet allow non-isomorphic inheritability,
+   *           {@code o} is compared by exact class match — this violates the Liskov Substitution
+   *           Principle, but is the lesser evil.
+   */
   @Override
-  public boolean equals(Object o) {
+  @SuppressWarnings("EqualsGetClass")
+  public boolean equals(@Nullable Object o) {
     return this == o || (o != null && this.getClass() == o.getClass()
         && this.qualifiedName.equals(((TypeName) o).qualifiedName));
   }
@@ -150,23 +181,34 @@ public class TypeName {
     return generics.clone();
   }
 
+  /**
+   * Package name.
+   */
   public String getPackageName() {
     return packageName;
   }
 
   /**
+   * Qualified name.
    */
-  public String getQualified(@Nullable String separator) {
-    int plen = packageName.length();
-    return qualifiedName.length() > plen && plen > 0 && separator != null && !separator.isEmpty()
-        ? packageName + separator + qualifiedName.substring(plen + 1)
-        : qualifiedName;
-  }
-
   public String getQualifiedName() {
     return qualifiedName;
   }
 
+  /**
+   * Gets the qualified name, possibly combining {@link #getPackageName() packageName} and
+   * {@link #getQualifiedName() qualifiedName}.
+   */
+  public String getQualifiedName(@Nullable String separator) {
+    int plen = packageName.length();
+    return qualifiedName.length() > plen && plen > 0 && !isEmpty(separator)
+        ? packageName + separator + qualifiedName.substring(plen + 1)
+        : qualifiedName;
+  }
+
+  /**
+   * Simple name.
+   */
   public String getSimpleName() {
     return simpleName;
   }
@@ -181,6 +223,9 @@ public class TypeName {
     return toUml(TypeMode.SIMPLE, null);
   }
 
+  /**
+   * Generates the UML representation of this element.
+   */
   protected String toUml(@Nullable TypeMode mode, @Nullable Namespace namespace) {
     var output = new StringBuilder();
     if (mode == null) {
