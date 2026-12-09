@@ -12,7 +12,7 @@ This project started as a proof of concept for the Jada doclet extension model, 
 
 ## Introduction
 
-The purpose of **Jada doclet** is to *spare third-party Javadoc extensions the heavy lifting required by the standard Java Doclet API*, through common high-level functionalities ready to use in a convenient and enjoyable manner (for example, source code pre-processing, Javadoc post-processing, advanced taglets integration, off-the-shelf option building (CLI arguments handling, CLI help descriptors, transparent option overriding, ...), doclet lifecycle events, advanced logger and message management, ...).
+The purpose of **Jada doclet** is to *spare third-party Javadoc extensions the heavy lifting required by the standard Java Doclet API*, through common high-level functionality ready to use in a convenient and enjoyable manner (for example, source code pre-processing, Javadoc post-processing, advanced taglets integration, off-the-shelf option building (CLI arguments handling, CLI help descriptors, transparent option overriding, ...), doclet lifecycle events, advanced logger and message management, ...).
 
 **UMLDoclet porting** implied the streamlining of doclet-related functionalites (doclet, options, logger, message management, post-processor), replacing them with the corresponding Jada model equivalents. Even though the port initially took just 3 hours of code adaptation to run successfully as a Jada extension, subsequently the original codebase has been heavily refactored to suit the Jada project's design style — that's just at implementer's discretion: if you are a doclet developer who wants to move to Jada, it's up to you how to organize your code once your extension has been plugged into the extension mechanism!
 

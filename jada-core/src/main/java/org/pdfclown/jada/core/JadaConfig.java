@@ -1132,10 +1132,10 @@ public class JadaConfig extends SystemConfig implements JadaObject {
   }
 
   /**
-   * @implNote Functionalities like {@linkplain #isHelp() command synopsis display} or
-   *           {@linkplain #isDebug() debug mode} are dependent on log level; as a consequence, such
-   *           functionalities take priority over arbitrary level tuning, limiting its applicability
-   *           — for leniency, inapplicable values are silently ignored.
+   * @implNote Features like the {@linkplain #isHelp() command synopsis display} or the
+   *           {@linkplain #isDebug() debug mode} depend on the log level; as a consequence, such
+   *           functionality takes priority over arbitrary level tuning, which limits its
+   *           applicability. For leniency, inapplicable values are silently ignored.
    */
   @Override
   public SystemConfig setLogLevel(LogLevel value) {

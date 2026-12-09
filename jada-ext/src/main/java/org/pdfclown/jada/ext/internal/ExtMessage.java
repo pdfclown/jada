@@ -15,7 +15,7 @@ package org.pdfclown.jada.ext.internal;
 import org.pdfclown.jada.core.system.Message;
 
 /**
- * Supplemental Javadoc functionalities message.
+ * Supplemental Javadoc functionality message.
  *
  * @author Stefano Chizzolini
  */

@@ -129,16 +129,16 @@ import org.pdfclown.jada.core.util.Nameable;
  * <p>
  * <i>The traditional design of custom doclets is monolithic</i>: main generation is delegated to
  * the standard doclet (HTML output) and pre-processed (for example, for source files with alternate
- * javadoc formats such as Markdown (before <a href="https://openjdk.org/jeps/467">Java 23</a>) or
+ * Javadoc formats such as Markdown (before <a href="https://openjdk.org/jeps/467">Java 23</a>) or
  * AsciiDoc) or post-processed (for example, to add UML diagrams to the generated documentation
  * files), or (less frequently) the entire generation is implemented from scratch (for example, for
  * alternate output formats such as XML) — in any case, just a single hard-coded set of features can
  * be applied to a doclet. <i>This single-extensibility model can be annoyingly limiting in case
  * multiple specialized doclets need to be placed on the same Javadoc toolchain</i>. Some doclets
- * try to mitigate this by allowing users to pass their own doclet delegate; such jury-rigged
- * solutions, however, lack the consistency of a common mechanism to easily chain doclet
- * functionalities. Furthermore, the minimalism of Doclet API forces doclets to reimplement common
- * functionalities over and over.
+ * try to mitigate this by allowing users to pass their own doclet delegate; such makeshift
+ * solutions, however, lack a common, consistent mechanism for chaining doclet functionality. On top
+ * of that, the minimalism of the Doclet API forces doclets to reimplement common functionality over
+ * and over.
  * </p>
  * <p>
  * Jada tries to fill this gap as a tiny framework on top of the Javadoc tool: with minor tweaks,

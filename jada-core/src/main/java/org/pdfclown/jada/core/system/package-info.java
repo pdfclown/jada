@@ -12,7 +12,7 @@
  */
 
 /**
- * System functionalities.
+ * System functionality.
  *
  * @author Stefano Chizzolini
  * @see org.pdfclown.jada.core.Jada
