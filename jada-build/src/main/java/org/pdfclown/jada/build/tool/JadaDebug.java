@@ -50,13 +50,13 @@ import picocli.CommandLine.Parameters;
 /**
  * Javadoc launcher for Jada debugging.
  * <p>
- * Bootstraps the javadoc tool, tuning its configuration for debugging against the Jada development
- * environment.
+ * Bootstraps the {@code javadoc} tool, tuning its configuration for debugging against the Jada
+ * development environment.
  * </p>
  * <p>
  * The execution is based on configuration files (see {@code  @files} in
- * <a href="https://docs.oracle.com/en/java/javase/17/docs/specs/man/javadoc.html">javadoc tool
- * reference</a>), as specified by the
+ * <a href="https://docs.oracle.com/en/java/javase/17/docs/specs/man/javadoc.html">{@code javadoc}
+ * tool reference</a>), as specified by the
  * <a href="https://maven.apache.org/plugins/maven-javadoc-plugin/javadoc-mojo.html#debug">Apache
  * Maven Javadoc Plugin</a>.
  * </p>
@@ -65,12 +65,12 @@ import picocli.CommandLine.Parameters;
  * as build system):
  * </p>
  * <ol>
- * <li><b>create the debugging configuration</b> ("options", "packages", "argfile" files) — on the
- * target project, run the build tool to generate the debugging
+ * <li><b>create the debugging configuration</b> ({@code options}, {@code packages}, {@code argfile}
+ * files) — on the target project, run the build tool to generate the debugging
  * configuration:<pre class="lang-shell"><code>
  * mvn javadoc:javadoc -Ddebug</code></pre></li>
  * <li><b>synchronize Jada</b> (all Jada subprojects MUST have their compiled classes synchronized
- * to include any change occurred to its code base) — ensure your IDE automatically compiles changed
+ * to include any change occurred to its codebase) — ensure your IDE automatically compiles changed
  * classes, or manually force it; alternatively, on Jada project root,
  * run:<pre class="lang-shell"><code>
 * mvn compile</code></pre></li>
@@ -96,16 +96,16 @@ public class JadaDebug extends Debug {
     }
 
     /**
-     * Root directory of Jada project, where the code base to debug is present.
+     * Root directory of Jada project, where the codebase to debug is present.
      */
     @Parameters(index = "0", description = "Root directory of Jada project,"
-        + " where the code base to debug is present")
+        + " where the codebase to debug is present")
     @SuppressWarnings("NotNullFieldNotInitialized")
     public Path jadaProjectDir;
 
     /**
-     * Target directory of javadoc tool, where its configuration is present (namely, 'options' and
-     * 'packages' or 'argfile' files) and its output is expected to be generated.
+     * Target directory of {@code javadoc} tool, where its configuration is present (namely,
+     * 'options' and 'packages' or 'argfile' files) and its output is expected to be generated.
      */
     @Parameters(index = "1", description = "Target directory of javadoc tool,"
         + " where its configuration is present (namely, 'options' and 'packages' or 'argfile'"
@@ -114,7 +114,7 @@ public class JadaDebug extends Debug {
     public Path javadocTargetDir;
 
     /**
-     * Additional javadoc tool arguments.
+     * Additional {@code javadoc} tool arguments.
      * <p>
      * Useful, for example, to show the javadoc help ({@code --javadoc-args "-h"}).
      * </p>
@@ -197,7 +197,7 @@ public class JadaDebug extends Debug {
     out.println("""
         IMPORTANT: In order to debug Jada, all its subprojects MUST have their classes
         freshly built before executing this launcher, to include  any change  occurred
-        to its code base:  ensure your IDE automatically compiles changed classes,  or
+        to its codebase:  ensure your IDE automatically compiles changed classes,  or
         manually force the build; alternatively, run `mvn compile` on CLI.
         """);
     parseArgs(cli, args);
@@ -258,9 +258,9 @@ public class JadaDebug extends Debug {
 
   /**
    * @param jadaProjectDir
-   *          Root directory of Jada project, where the code base to debug is present.
+   *          Root directory of Jada project, where the codebase to debug is present.
    * @param javadocTargetDir
-   *          Target directory of javadoc tool, where its configuration is present (namely,
+   *          Target directory of {@code javadoc} tool, where its configuration is present (namely,
    *          {@value #FILENAME__OPTIONS} and {@value #FILENAME__PACKAGES} or
    *          {@value #FILENAME__ARGFILE} files) and its output is expected to be generated.
    */
@@ -274,7 +274,7 @@ public class JadaDebug extends Debug {
   }
 
   /**
-   * Extra javadoc tool arguments.
+   * Extra {@code javadoc} tool arguments.
    */
   public List<String> getJavadocArgs() {
     return javadocArgs;
@@ -292,7 +292,7 @@ public class JadaDebug extends Debug {
   protected void doRun() {
     log.info("javadoc RUNNING...");
 
-    // Launch the javadoc tool!
+    // Launch the `javadoc` tool!
     var args = new ArrayList<String>();
     {
       args.add("--add-exports=jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED");

@@ -51,7 +51,7 @@ class DocReuseTagletProcessorIT extends BaseIT {
   }
 
   /**
-   * Simulates the first run over a code base, when no time threshold is set yet; consequently, all
+   * Simulates the first run over a codebase, when no time threshold is set yet; consequently, all
    * source files are expected to be processed.
    */
   @Test
@@ -64,7 +64,7 @@ class DocReuseTagletProcessorIT extends BaseIT {
   }
 
   /**
-   * Simulates a subsequent run over a code base, when the time threshold is already set;
+   * Simulates a subsequent run over a codebase, when the time threshold is already set;
    * consequently, only changed source files (that is, those younger than the threshold) are
    * expected to be processed.
    */
