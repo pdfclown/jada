@@ -62,7 +62,8 @@
     -->
     <dependency>
       <groupId>org.pdfclown</groupId>
-      <artifactId>jada-build</artifactId>
+      <artifactId>jada-test</artifactId>
+      <type>pom</type>
     </dependency>
     <dependency>
       <groupId>org.pdfclown</groupId>

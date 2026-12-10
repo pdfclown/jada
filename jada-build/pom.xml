@@ -37,9 +37,13 @@
 
   <dependencies>
     <!--
-      NOTE: Since test-scoped dependencies aren't transitive, this is a workaround to bring
-      everything needed to test-jars (namely, jada-core:test-jar) in a single place.
-      Whenever a test-jar needs new dependencies, place them HERE.
+      IMPORTANT: Since test-scoped dependencies are NOT transitive, this is a workaround to bring
+      everything needed to `test-jar` artifacts (namely, jada-core:test-jar) in a single place.
+      Whenever a `test-jar` artifact needs new dependencies, they MUST be placed here.
+
+      RATIONALE: jada-core test harness is based on classes in jada-core library, causing a cyclic
+      dependency; extracting those classes to distinct libraries is out of discussion, so `test-jar`
+      artifact is the most convenient solution, despite its inherent shortcomings.
     -->
 
     <dependency>

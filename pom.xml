@@ -45,6 +45,7 @@ doclet combining an arbitrary doclet with multiple pre- and post-processors to t
     <module>jada-ext</module>
     <module>jada-maven-plugin</module>
     <module>jada-parent</module>
+    <module>jada-test</module>
     <module>jada-uml</module>
   </modules>
 
@@ -88,6 +89,13 @@ doclet combining an arbitrary doclet with multiple pre- and post-processors to t
       <!--
         TESTING
       -->
+      <dependency>
+        <groupId>org.pdfclown</groupId>
+        <artifactId>jada-test</artifactId>
+        <version>${revision}</version>
+        <type>pom</type>
+        <scope>test</scope>
+      </dependency>
       <dependency>
         <groupId>org.pdfclown</groupId>
         <artifactId>jada-build</artifactId>
