@@ -26,9 +26,9 @@ import org.jspecify.annotations.Nullable;
 /**
  * Jada script context.
  * <p>
- * Scripts are defined as hooks in {@code scripts} {@linkplain JadaConfig#getResourceDirectories()
- * resource subdirectory}; each script instance is bound to a dedicated context accessible via
- * {@code self} variable.
+ * Scripts are defined in the {@code hooks} {@linkplain JadaConfig#getResourceDirectories() resource
+ * subdirectory}; each script instance is bound to a dedicated context accessible via {@code self}
+ * variable.
  * </p>
  * <p>
  * Data can be shared with other scripts across the whole Jada execution via
@@ -38,15 +38,17 @@ import org.jspecify.annotations.Nullable;
  * @author Stefano Chizzolini
  */
 public class JadaScriptContext implements JadaObject {
+  private static final String BINDING_KEY__SELF = "self";
+
+  private final Deque<Path> hookFiles;
   private final JadaScriptManager manager;
   private final String phase;
-  private final Deque<Path> scriptFiles;
-  private @Nullable Script superScript;
+  private @Nullable Script superHook;
 
-  JadaScriptContext(JadaScriptManager manager, String phase, Deque<Path> scriptFiles) {
+  JadaScriptContext(JadaScriptManager manager, String phase, Deque<Path> hookFiles) {
     this.manager = manager;
     this.phase = phase;
-    this.scriptFiles = scriptFiles;
+    this.hookFiles = hookFiles;
   }
 
   /**
@@ -56,24 +58,24 @@ public class JadaScriptContext implements JadaObject {
    * @return Whether the ancestor script existed.
    */
   public boolean callSuper() {
-    if (superScript == null) {
-      if (scriptFiles.isEmpty())
+    if (superHook == null) {
+      if (hookFiles.isEmpty())
         return false;
 
-      var scriptFile = scriptFiles.pop();
+      var hookFile = hookFiles.pop();
 
       manager.getJada().getLog().print(Kind.NOTE, this, "{} phase: {} script hook running", phase,
-          scriptFile);
+          hookFile);
 
       try {
-        superScript = manager.getGroovy().parse(scriptFile.toFile());
-        superScript.setBinding(new Binding(Map.of("self",
-            new JadaScriptContext(manager, phase, scriptFiles))));
+        superHook = manager.getGroovy().parse(hookFile.toFile());
+        superHook.setBinding(new Binding(Map.of(BINDING_KEY__SELF,
+            new JadaScriptContext(manager, phase, hookFiles))));
       } catch (IOException ex) {
-        throw runtime("{} script loading FAILED", scriptFile, ex);
+        throw runtime("{} script loading FAILED", hookFile, ex);
       }
     }
-    superScript.run();
+    superHook.run();
     return true;
   }
 

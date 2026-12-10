@@ -12,6 +12,7 @@
  */
 package org.pdfclown.jada.core;
 
+import static org.pdfclown.common.util.Chars.SLASH;
 import static org.pdfclown.common.util.Objects.loader;
 import static org.pdfclown.common.util.io.Files.FILE_EXTENSION__GROOVY;
 
@@ -27,6 +28,8 @@ import java.util.stream.Collectors;
  * @author Stefano Chizzolini
  */
 class JadaScriptManager {
+  private static final String RESOURCE_FOLDER__HOOKS = "hooks";
+
   private final GroovyShell groovy;
   private final Jada jada;
   private final Map<String, Object> sharedData = new HashMap<>();
@@ -50,12 +53,13 @@ class JadaScriptManager {
   }
 
   public void run(String phase) {
-    var scriptFiles = jada.getConfig().getResources("scripts/" + phase + FILE_EXTENSION__GROOVY)
+    var hookFiles = jada.getConfig().getResources(RESOURCE_FOLDER__HOOKS + SLASH
+        + phase + FILE_EXTENSION__GROOVY)
         .collect(Collectors.toCollection(ArrayDeque::new));
-    if (scriptFiles.isEmpty())
+    if (hookFiles.isEmpty())
       return;
 
-    var context = new JadaScriptContext(this, phase, scriptFiles);
+    var context = new JadaScriptContext(this, phase, hookFiles);
     context.callSuper();
   }
 }

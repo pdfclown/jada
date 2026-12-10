@@ -997,7 +997,7 @@ public class JadaConfig extends SystemConfig implements JadaObject {
    * <li>{@code ext} — {@linkplain JadaExtension extension}-specific resources under respective
    * subdirectories {@linkplain JadaExtension#getName() named after the corresponding extension}
    * (for example, <code>ext/JadaBiblio</code> for JadaBiblio extension)</li>
-   * <li>{@code scripts} — script hooks for Jada execution phases ({@code onMainProcess},
+   * <li>{@code hooks} — scripts for Jada execution phases ({@code onMainProcess},
    * {@code onPostProcess}); their files are named after the corresponding phase (for example,
    * {@code onMainProcess.groovy}); their language has to be Groovy</li>
    * </ul>

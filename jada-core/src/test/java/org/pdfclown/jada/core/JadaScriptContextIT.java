@@ -40,9 +40,8 @@ public class JadaScriptContextIT extends BaseIT {
 
     var scriptLogPattern = Pattern.compile("""
         JadaScriptContext: (\\S+) phase: \
-        ".+org/pdfclown/jada/core/JadaScriptContextIT/([^/]+)/scripts/(\\S+?)\\.groovy" script \
+        ".+org/pdfclown/jada/core/JadaScriptContextIT/([^/]+)/hooks/(\\S+?)\\.groovy" script \
         hook running""");
-
     var expectedMatches = List.of(
         List.of("onMainProcess", "res2", "onMainProcess"),
         List.of("onMainProcess", "res1", "onMainProcess"),
