@@ -16,9 +16,11 @@ import static java.lang.System.out;
 import static java.nio.file.Files.exists;
 import static java.nio.file.Files.getLastModifiedTime;
 import static java.util.Objects.requireNonNull;
+import static org.pdfclown.common.util.Chars.HYPHEN;
 import static org.pdfclown.common.util.Exceptions.runtime;
 import static org.pdfclown.common.util.Exceptions.wrongArg;
 import static org.pdfclown.common.util.Objects.anyThat;
+import static org.pdfclown.common.util.Objects.simpleName;
 import static org.pdfclown.common.util.Objects.textLiteral;
 
 import java.io.File;
@@ -264,6 +266,7 @@ public class JadaDebug extends Debug {
    *          {@value #FILENAME__OPTIONS} and {@value #FILENAME__PACKAGES} or
    *          {@value #FILENAME__ARGFILE} files) and its output is expected to be generated.
    */
+  @SuppressWarnings("this-escape")
   public JadaDebug(Path jadaProjectDir, Path javadocTargetDir) {
     this.jadaProjectDir = checkJadaProjectDir(jadaProjectDir);
     this.javadocTargetDir = checkJavadocTargetDir(javadocTargetDir);
@@ -295,9 +298,6 @@ public class JadaDebug extends Debug {
     // Launch the `javadoc` tool!
     var args = new ArrayList<String>();
     {
-      args.add("--add-exports=jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED");
-      args.add("--add-exports=jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED");
-      args.add("--add-exports=jdk.javadoc/jdk.javadoc.internal.tool=ALL-UNNAMED");
       args.add("@" + optionsFile);
       args.add("@" + sourcesFile);
       args.addAll(javadocArgs);
@@ -323,7 +323,7 @@ public class JadaDebug extends Debug {
     requireNonNull(jadaProjectDir, "jadaProjectDir");
     requireNonNull(javadocTargetDir, "javadocTargetDir");
 
-    final Path ret = javadocTargetDir.resolve(FILENAME__OPTIONS + "-debug");
+    final Path ret = javadocTargetDir.resolve(FILENAME__OPTIONS + HYPHEN + simpleName(this));
     final Path originalOptionsFile = javadocTargetDir.resolve(FILENAME__OPTIONS);
     try {
       // Debugging options already up to date?
