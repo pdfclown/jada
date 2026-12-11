@@ -43,6 +43,7 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.pdfclown.common.util.io.Files.FILE_EXTENSION__HTML;
 import static org.pdfclown.jada.uml.UmlConfig.OPTION__PROPERTIES_FLATTENED;
+import static org.pdfclown.jada.uml.__test.Utils.pumlLink;
 import static org.pdfclown.jada.uml.internal.Internals.FILENAME__PACKAGE;
 import static org.pdfclown.jada.uml.internal.util.io.Files.FILE_EXTENSION__PLANTUML;
 
@@ -84,10 +85,10 @@ public class Issue148_StandardVisibilityOptionsIT extends BaseIT {
           FILENAME__PACKAGE + FILE_EXTENSION__PLANTUML));
 
       assertThat(puml, allOf(
-          not(containsString("[[Access.PrivateClass.html]]")),
-          containsString("[[PackageProtectedClass.html]]"),
-          containsString("[[Access.ProtectedClass.html]]"),
-          containsString("[[PublicClass.html]]")));
+          not(containsString(pumlLink("Access.PrivateClass"))),
+          containsString(pumlLink("PackageProtectedClass")),
+          containsString(pumlLink("Access.ProtectedClass")),
+          containsString(pumlLink("PublicClass"))));
       assertThat(puml, not(containsString("-privateField")));
       assertThat(puml, containsString("~packageProtectedField"));
       assertThat(puml, containsString("#protectedField"));
@@ -123,10 +124,10 @@ public class Issue148_StandardVisibilityOptionsIT extends BaseIT {
           FILENAME__PACKAGE + FILE_EXTENSION__PLANTUML));
 
       assertThat(puml, allOf(
-          containsString("[[Access.PrivateClass.html]]"),
-          containsString("[[PackageProtectedClass.html]]"),
-          containsString("[[Access.ProtectedClass.html]]"),
-          containsString("[[PublicClass.html]]")));
+          containsString(pumlLink("Access.PrivateClass")),
+          containsString(pumlLink("PackageProtectedClass")),
+          containsString(pumlLink("Access.ProtectedClass")),
+          containsString(pumlLink("PublicClass"))));
       assertThat(puml, containsString("-privateField"));
       assertThat(puml, containsString("~packageProtectedField"));
       assertThat(puml, containsString("#protectedField"));
@@ -162,10 +163,10 @@ public class Issue148_StandardVisibilityOptionsIT extends BaseIT {
           FILENAME__PACKAGE + FILE_EXTENSION__PLANTUML));
 
       assertThat(puml, allOf(
-          not(containsString("[[Access.PrivateClass.html]]")),
-          not(containsString("[[PackageProtectedClass.html]]")),
-          containsString("[[Access.ProtectedClass.html]]"),
-          containsString("[[PublicClass.html]]")));
+          not(containsString(pumlLink("Access.PrivateClass"))),
+          not(containsString(pumlLink("PackageProtectedClass"))),
+          containsString(pumlLink("Access.ProtectedClass")),
+          containsString(pumlLink("PublicClass"))));
       assertThat(puml, not(containsString("-privateField")));
       assertThat(puml, not(containsString("~packageProtectedField")));
       assertThat(puml, containsString("#protectedField"));
@@ -201,10 +202,10 @@ public class Issue148_StandardVisibilityOptionsIT extends BaseIT {
           FILENAME__PACKAGE + FILE_EXTENSION__PLANTUML));
 
       assertThat(puml, allOf(
-          not(containsString("[[Access.PrivateClass.html]]")),
-          not(containsString("[[PackageProtectedClass.html]]")),
-          not(containsString("[[Access.ProtectedClass.html]]")),
-          containsString("[[PublicClass.html]]")));
+          not(containsString(pumlLink("Access.PrivateClass"))),
+          not(containsString(pumlLink("PackageProtectedClass"))),
+          not(containsString(pumlLink("Access.ProtectedClass"))),
+          containsString(pumlLink("PublicClass"))));
       assertThat(puml, not(containsString("-privateField")));
       assertThat(puml, not(containsString("~packageProtectedField")));
       assertThat(puml, not(containsString("#protectedField")));
@@ -239,10 +240,10 @@ public class Issue148_StandardVisibilityOptionsIT extends BaseIT {
           FILENAME__PACKAGE + FILE_EXTENSION__PLANTUML));
 
       assertThat(puml, allOf(
-          not(containsString("[[Access.PrivateClass.html]]")),
-          not(containsString("[[PackageProtectedClass.html]]")),
-          containsString("[[Access.ProtectedClass.html]]"),
-          containsString("[[PublicClass.html]]")));
+          not(containsString(pumlLink("Access.PrivateClass"))),
+          not(containsString(pumlLink("PackageProtectedClass"))),
+          containsString(pumlLink("Access.ProtectedClass")),
+          containsString(pumlLink("PublicClass"))));
       assertThat(puml, not(containsString("-privateField")));
       assertThat(puml, containsString("~packageProtectedField"));
       assertThat(puml, containsString("#protectedField"));
@@ -277,10 +278,10 @@ public class Issue148_StandardVisibilityOptionsIT extends BaseIT {
           FILENAME__PACKAGE + FILE_EXTENSION__PLANTUML));
 
       assertThat(puml, allOf(
-          not(containsString("[[Access.PrivateClass.html]]")),
-          not(containsString("[[PackageProtectedClass.html]]")),
-          containsString("[[Access.ProtectedClass.html]]"),
-          containsString("[[PublicClass.html]]")));
+          not(containsString(pumlLink("Access.PrivateClass"))),
+          not(containsString(pumlLink("PackageProtectedClass"))),
+          containsString(pumlLink("Access.ProtectedClass")),
+          containsString(pumlLink("PublicClass"))));
       assertThat(puml, containsString("-privateField"));
       assertThat(puml, containsString("~packageProtectedField"));
       assertThat(puml, containsString("#protectedField"));
@@ -315,10 +316,10 @@ public class Issue148_StandardVisibilityOptionsIT extends BaseIT {
           FILENAME__PACKAGE + FILE_EXTENSION__PLANTUML));
 
       assertThat(puml, allOf(
-          not(containsString("[[Access.PrivateClass.html]]")),
-          not(containsString("[[PackageProtectedClass.html]]")),
-          containsString("[[Access.ProtectedClass.html]]"),
-          containsString("[[PublicClass.html]]")));
+          not(containsString(pumlLink("Access.PrivateClass"))),
+          not(containsString(pumlLink("PackageProtectedClass"))),
+          containsString(pumlLink("Access.ProtectedClass")),
+          containsString(pumlLink("PublicClass"))));
       assertThat(puml, not(containsString("-privateField")));
       assertThat(puml, not(containsString("~packageProtectedField")));
       assertThat(puml, containsString("#protectedField"));
@@ -354,10 +355,10 @@ public class Issue148_StandardVisibilityOptionsIT extends BaseIT {
           FILENAME__PACKAGE + FILE_EXTENSION__PLANTUML));
 
       assertThat(puml, allOf(
-          not(containsString("[[Access.PrivateClass.html]]")),
-          not(containsString("[[PackageProtectedClass.html]]")),
-          containsString("[[Access.ProtectedClass.html]]"),
-          containsString("[[PublicClass.html]]")));
+          not(containsString(pumlLink("Access.PrivateClass"))),
+          not(containsString(pumlLink("PackageProtectedClass"))),
+          containsString(pumlLink("Access.ProtectedClass")),
+          containsString(pumlLink("PublicClass"))));
       assertThat(puml, not(containsString("-privateField")));
       assertThat(puml, not(containsString("~packageProtectedField")));
       assertThat(puml, not(containsString("#protectedField")));
@@ -392,10 +393,10 @@ public class Issue148_StandardVisibilityOptionsIT extends BaseIT {
           FILENAME__PACKAGE + FILE_EXTENSION__PLANTUML));
 
       assertThat(puml, allOf(
-          not(containsString("[[Access.PrivateClass.html]]")),
-          containsString("[[PackageProtectedClass.html]]"),
-          containsString("[[Access.ProtectedClass.html]]"),
-          containsString("[[PublicClass.html]]")));
+          not(containsString(pumlLink("Access.PrivateClass"))),
+          containsString(pumlLink("PackageProtectedClass")),
+          containsString(pumlLink("Access.ProtectedClass")),
+          containsString(pumlLink("PublicClass"))));
       assertThat(puml, not(containsString("-privateField")));
       assertThat(puml, not(containsString("~packageProtectedField")));
       assertThat(puml, containsString("#protectedField"));
@@ -431,10 +432,10 @@ public class Issue148_StandardVisibilityOptionsIT extends BaseIT {
           FILENAME__PACKAGE + FILE_EXTENSION__PLANTUML));
 
       assertThat(puml, allOf(
-          containsString("[[Access.PrivateClass.html]]"),
-          containsString("[[PackageProtectedClass.html]]"),
-          containsString("[[Access.ProtectedClass.html]]"),
-          containsString("[[PublicClass.html]]")));
+          containsString(pumlLink("Access.PrivateClass")),
+          containsString(pumlLink("PackageProtectedClass")),
+          containsString(pumlLink("Access.ProtectedClass")),
+          containsString(pumlLink("PublicClass"))));
       assertThat(puml, not(containsString("-privateField")));
       assertThat(puml, not(containsString("~packageProtectedField")));
       assertThat(puml, containsString("#protectedField"));
@@ -470,10 +471,10 @@ public class Issue148_StandardVisibilityOptionsIT extends BaseIT {
           FILENAME__PACKAGE + FILE_EXTENSION__PLANTUML));
 
       assertThat(puml, allOf(
-          not(containsString("[[Access.PrivateClass.html]]")),
-          not(containsString("[[PackageProtectedClass.html]]")),
-          containsString("[[Access.ProtectedClass.html]]"),
-          containsString("[[PublicClass.html]]")));
+          not(containsString(pumlLink("Access.PrivateClass"))),
+          not(containsString(pumlLink("PackageProtectedClass"))),
+          containsString(pumlLink("Access.ProtectedClass")),
+          containsString(pumlLink("PublicClass"))));
       assertThat(puml, not(containsString("-privateField")));
       assertThat(puml, not(containsString("~packageProtectedField")));
       assertThat(puml, containsString("#protectedField"));
@@ -509,10 +510,10 @@ public class Issue148_StandardVisibilityOptionsIT extends BaseIT {
           FILENAME__PACKAGE + FILE_EXTENSION__PLANTUML));
 
       assertThat(puml, allOf(
-          not(containsString("[[Access.PrivateClass.html]]")),
-          not(containsString("[[PackageProtectedClass.html]]")),
-          not(containsString("[[Access.ProtectedClass.html]]")),
-          containsString("[[PublicClass.html]]")));
+          not(containsString(pumlLink("Access.PrivateClass"))),
+          not(containsString(pumlLink("PackageProtectedClass"))),
+          not(containsString(pumlLink("Access.ProtectedClass"))),
+          containsString(pumlLink("PublicClass"))));
       assertThat(puml, not(containsString("-privateField")));
       assertThat(puml, not(containsString("~packageProtectedField")));
       assertThat(puml, containsString("#protectedField"));

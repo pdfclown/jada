@@ -15,6 +15,7 @@ package org.pdfclown.jada.uml.__test;
 import static java.nio.file.Files.createDirectories;
 import static java.nio.file.Files.writeString;
 import static org.pdfclown.common.util.Objects.sqnd;
+import static org.pdfclown.common.util.io.Files.FILE_EXTENSION__HTML;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -25,6 +26,14 @@ import java.nio.file.Path;
 public final class Utils {
   public static String filename(Class<?> type, String extension) {
     return sqnd(type) + extension;
+  }
+
+  public static String pumlLink(Class<?> type) {
+    return pumlLink(sqnd(type));
+  }
+
+  public static String pumlLink(String sqn) {
+    return "[[%s%s{%s}]]".formatted(sqn, FILE_EXTENSION__HTML, sqn);
   }
 
   /**

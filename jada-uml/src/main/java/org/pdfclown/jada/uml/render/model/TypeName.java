@@ -159,8 +159,8 @@ public class TypeName {
 
   public TypeName(String packageName, String simpleName, String qualifiedName,
       TypeName... generics) {
-    this.packageName = packageName;
-    this.simpleName = simpleName;
+    this.packageName = requireNonNull(packageName, "`packageName`");
+    this.simpleName = requireNonNull(simpleName, "`simpleName`");
     this.qualifiedName = requireNonNull(qualifiedName, "`qualifiedName`");
     this.generics = requireNonNull(generics, "`generics`").clone();
   }
@@ -175,6 +175,18 @@ public class TypeName {
   public boolean equals(@Nullable Object o) {
     return this == o || (o != null && this.getClass() == o.getClass()
         && this.qualifiedName.equals(((TypeName) o).qualifiedName));
+  }
+
+  /**
+   * Enclosed name.
+   * <p>
+   * Corresponds to the simple name of the type, qualified by the enclosed name of its enclosing
+   * type.
+   * </p>
+   */
+  public String getEnclosedName() {
+    return packageName.isEmpty() ? qualifiedName
+        : qualifiedName.substring(getPackageName().length() + 1);
   }
 
   public TypeName[] getGenerics() {

@@ -91,8 +91,8 @@ public class ClassDiagramIT extends BaseIT {
 
     String puml = outputContent("foo/bar/Bar.puml");
 
-    assertThat(puml, containsString("foo.bar.Bar [[Bar.html]]"));
-    assertThat(puml, containsString("foo.Foo [[../Foo.html]]"));
+    assertThat(puml, containsString("foo.bar.Bar [[Bar.html{Bar}]]"));
+    assertThat(puml, containsString("foo.Foo [[../Foo.html{Foo}]]"));
   }
 
   @AfterEach

@@ -38,8 +38,7 @@ package org.pdfclown.jada.uml._issues.umldoclet;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.stringContainsInOrder;
 import static org.pdfclown.common.util.Objects.nonNull;
-import static org.pdfclown.common.util.io.Files.FILE_EXTENSION__HTML;
-import static org.pdfclown.jada.uml.__test.Utils.filename;
+import static org.pdfclown.jada.uml.__test.Utils.pumlLink;
 import static org.pdfclown.jada.uml.internal.Internals.FILENAME__PACKAGE;
 import static org.pdfclown.jada.uml.internal.util.io.Files.FILE_EXTENSION__PLANTUML;
 
@@ -64,16 +63,15 @@ public class Issue69_LinksIT extends BaseIT {
   // SourceName: testLinkSameDirectory
   @Test
   void _linkSameDirectory() {
-    String puml =
-        outputContent(getEnv().outputName(FILENAME__PACKAGE + FILE_EXTENSION__PLANTUML));
+    String puml = outputContent(getEnv().outputName(FILENAME__PACKAGE + FILE_EXTENSION__PLANTUML));
 
     // Check link to test class
     assertThat(puml, stringContainsInOrder(List.of(
         nonNull(sourceType).getSimpleName(),
-        "[[" + filename(sourceType, FILE_EXTENSION__HTML) + "]]")));
+        pumlLink(sourceType))));
     // Check link to inner class
     assertThat(puml, stringContainsInOrder(List.of(
         InnerClass.class.getSimpleName(),
-        "[[" + filename(InnerClass.class, FILE_EXTENSION__HTML) + "]]")));
+        pumlLink(InnerClass.class))));
   }
 }

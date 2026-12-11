@@ -93,8 +93,9 @@ public class Issue164_PackageDependenciesIT extends BaseIT {
             .join(PUML_REF__ASSOCIATES)
             .join(Jada.class.getPackageName()).toString()));
     assertThat("package-summary links", puml,
-        containsString("\"%s\" [[%s]]".formatted(
+        containsString("\"%s\" [[%s{%s}]]".formatted(
             umlExtensionPackage, ResourceNames.relBased(
-                FILENAME__PACKAGE_SUMMARY + FILE_EXTENSION__HTML, UmlExtension.class))));
+                FILENAME__PACKAGE_SUMMARY + FILE_EXTENSION__HTML, UmlExtension.class),
+            umlExtensionPackage)));
   }
 }

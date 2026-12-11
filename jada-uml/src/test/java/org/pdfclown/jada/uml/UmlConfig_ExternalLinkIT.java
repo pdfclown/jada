@@ -106,7 +106,8 @@ public class UmlConfig_ExternalLinkIT extends BaseIT {
     String puml = outputContent(getEnv().outputName(FILENAME__PACKAGE + FILE_EXTENSION__PLANTUML));
 
     assertThat(puml, stringContainsInOrder(asList("interface", "Serializable",
-        "[[https://docs.oracle.com/javase/9/docs/api/java/io/Serializable.html?is-external=true]]")));
+        "[[https://docs.oracle.com/javase/9/docs/api/java/io/Serializable.html?is-external=true"
+            + "{Serializable}]]")));
   }
 
   // SourceName: testOnlineExternalLink
@@ -117,7 +118,8 @@ public class UmlConfig_ExternalLinkIT extends BaseIT {
     String puml = outputContent(getEnv().outputName(FILENAME__PACKAGE + FILE_EXTENSION__PLANTUML));
 
     assertThat(puml, stringContainsInOrder(asList("interface", "Serializable",
-        "[[https://docs.oracle.com/javase/9/docs/api/java/io/Serializable.html?is-external=true]]")));
+        "[[https://docs.oracle.com/javase/9/docs/api/java/io/Serializable.html?is-external=true"
+            + "{Serializable}]]")));
   }
 
   // SourceName: testRelativeExternalLink
@@ -141,7 +143,6 @@ public class UmlConfig_ExternalLinkIT extends BaseIT {
     String puml = readString(packagePumlFile);
 
     assertThat(puml, stringContainsInOrder(asList("interface", "Serializable",
-        "[[" + relativize(externalDirRef.get(), packagePumlFile)
-            + "/java/io/Serializable.html]]")));
+        "[[../../../../externalApidocs/java/io/Serializable.html{Serializable}]]")));
   }
 }

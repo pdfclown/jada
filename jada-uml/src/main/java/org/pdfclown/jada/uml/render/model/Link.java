@@ -36,6 +36,8 @@
 package org.pdfclown.jada.uml.render.model;
 
 import static java.nio.file.Files.isRegularFile;
+import static org.pdfclown.common.util.Chars.CURLY_BRACE_CLOSE;
+import static org.pdfclown.common.util.Chars.CURLY_BRACE_OPEN;
 import static org.pdfclown.common.util.Chars.DOT;
 import static org.pdfclown.common.util.io.Files.FILE_EXTENSION__HTML;
 import static org.pdfclown.common.util.io.Files.relativize;
@@ -78,7 +80,7 @@ public class Link extends UmlNode {
         .findFirst()
         .or(() -> namespace.getConfig().resolveExternalLinkToType(packageName,
             FILENAME__PACKAGE_SUMMARY));
-    return new Link(namespace, target.orElse(null));
+    return new Link(namespace, target.orElse(null), namespace.getName());
   }
 
   /**
@@ -92,7 +94,7 @@ public class Link extends UmlNode {
     Optional<URI> target = relativeHtmlFile(destinationDirectory, type.getModuleName(),
         packageName, packageLocalName)
             .or(() -> type.getConfig().resolveExternalLinkToType(packageName, packageLocalName));
-    return new Link(type, target.orElse(null));
+    return new Link(type, target.orElse(null), type.getName().getEnclosedName());
   }
 
   // SourceName: linkFrom
@@ -136,17 +138,22 @@ public class Link extends UmlNode {
   }
 
   private final @Nullable URI target;
+  private final String title;
 
-  private Link(UmlNode parent, @Nullable URI target) {
+  private Link(UmlNode parent, @Nullable URI target, String title) {
     super(parent);
 
     this.target = target;
+    this.title = title;
   }
 
   @Override
   public IndentWriter writeTo(IndentWriter out) throws IOException {
     if (target != null) {
-      out.append("[[").append(relativeTarget().orElseGet(target::toASCIIString)).append("]]");
+      out.append("[[")
+          .append(relativeTarget().orElseGet(target::toASCIIString))
+          .append(CURLY_BRACE_OPEN).append(title).append(CURLY_BRACE_CLOSE)
+          .append("]]");
     }
     return out;
   }
