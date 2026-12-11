@@ -133,10 +133,6 @@ public class UmlFactory {
         : PUML_REF__IMPLEMENTS;
   }
 
-  private static boolean isBooleanPrimitive(TypeMirror type) {
-    return "boolean".equals(TypeNameVisitor.INSTANCE.visit(type).getQualifiedName());
-  }
-
   /**
    * @implNote Contrary to the upstream {@code IS_ABSTRACT_METHOD} predicate, this method allows
    *           {@link UmlNode#removeChildren(Predicate)} to retain both abstract methods and fields
@@ -150,32 +146,6 @@ public class UmlFactory {
 
   private static boolean isVarArgsMethod(Element element) {
     return element instanceof ExecutableElement e && e.isVarArgs();
-  }
-
-  private static @Nullable String propertyName(ExecutableElement method) {
-    char[] result = null;
-    final Set<Modifier> modifiers = method.getModifiers();
-    if (modifiers.contains(Modifier.PUBLIC)
-        && !modifiers.contains(Modifier.ABSTRACT)
-        && !modifiers.contains(Modifier.STATIC)) {
-      String name = method.getSimpleName().toString();
-      int params = method.getParameters().size();
-      if (params == 0 && name.length() > 3 && name.startsWith("get")) {
-        // TODO: check non-void return type?
-        result = name.substring(3).toCharArray();
-      } else if (params == 1 && name.length() > 3 && name.startsWith("set")) {
-        // TODO: check void return type?
-        result = name.substring(3).toCharArray();
-      } else if (params == 0 && name.length() > 2 && name.startsWith("is")
-          && isBooleanPrimitive(method.getReturnType())) {
-        result = name.substring(2).toCharArray();
-      }
-    }
-    if (result != null) {
-      result[0] = Character.toLowerCase(result[0]);
-      return new String(result);
-    }
-    return null;
   }
 
   private static TypeMirror propertyType(ExecutableElement method) {
@@ -195,13 +165,18 @@ public class UmlFactory {
   }
 
   private final UmlExtension extension;
+
   private @MonotonicNonNull @Nullable Collection<ExecutableElement> methodsFromExcludedSuperclasses;
+
+  private final TypeNameVisitor typeNameVisitor;
   private final Function<TypeMirror, TypeNameWithCardinality> typeNameWithCardinality;
 
   public UmlFactory(UmlExtension extension) {
     this.extension = requireNonNull(extension, "`extension`");
 
-    typeNameWithCardinality = TypeNameWithCardinality.function(extension.getEnv().getTypeUtils());
+    typeNameVisitor = TypeNameVisitor.INSTANCE;
+    typeNameWithCardinality = TypeNameWithCardinality.function(typeNameVisitor,
+        extension.getEnv().getTypeUtils());
   }
 
   /**
@@ -223,7 +198,7 @@ public class UmlFactory {
       superclassElement = extension.getEnv().getTypeUtils().asElement(superclassType);
     }
     if (superclassElement instanceof TypeElement) {
-      final TypeName superclassName = TypeNameVisitor.INSTANCE.visit(superclassType);
+      final TypeName superclassName = typeNameVisitor.visit(superclassType);
       if (superclassName.getGenerics().length > 0) {
         foundTypeVariables.add(superclassName);
       }
@@ -244,7 +219,7 @@ public class UmlFactory {
 
     // Interfaces.
     for (TypeMirror interfaceType : classElement.getInterfaces()) {
-      TypeName ifName = TypeNameVisitor.INSTANCE.visit(interfaceType);
+      TypeName ifName = typeNameVisitor.visit(interfaceType);
       if (ifName.getGenerics().length > 0) {
         foundTypeVariables.add(ifName);
       }
@@ -269,7 +244,7 @@ public class UmlFactory {
     ElementKind enclosingKind = requireNonNull(classElement.getEnclosingElement()).getKind();
     if (enclosingKind.isClass() || enclosingKind.isInterface()) {
       TypeName enclosingTypeName =
-          TypeNameVisitor.INSTANCE.visit(classElement.getEnclosingElement().asType());
+          typeNameVisitor.visit(classElement.getEnclosingElement().asType());
       if (enclosingTypeName.getGenerics().length > 0) {
         foundTypeVariables.add(enclosingTypeName);
       }
@@ -385,7 +360,7 @@ public class UmlFactory {
   Field createField(Type containingType, VariableElement variable) {
     Set<Modifier> modifiers = requireNonNull(variable, "`variable`").getModifiers();
     var ret = new Field(containingType, variable.getSimpleName().toString(),
-        TypeNameVisitor.INSTANCE.visit(variable.asType()), Field.FLAG__NONE);
+        typeNameVisitor.visit(variable.asType()), Field.FLAG__NONE);
     {
       ret.setVisibility(visibilityOf(modifiers));
       ret.setStatic(modifiers.contains(Modifier.STATIC));
@@ -399,7 +374,7 @@ public class UmlFactory {
         .getModifiers();
     var ret = new Method(containingType,
         executableElement.getSimpleName().toString(),
-        TypeNameVisitor.INSTANCE.visit(executableElement.getReturnType()));
+        typeNameVisitor.visit(executableElement.getReturnType()));
     {
       ret.setVisibility(visibilityOf(modifiers));
       ret.setAbstract(modifiers.contains(Modifier.ABSTRACT));
@@ -465,7 +440,7 @@ public class UmlFactory {
             requireNonNull(param.getEnclosingElement())));
       }
       result = result.add(param.getSimpleName().toString(),
-          TypeNameVisitor.INSTANCE.visit(param.asType()));
+          typeNameVisitor.visit(param.asType()));
     }
     return result;
   }
@@ -485,7 +460,7 @@ public class UmlFactory {
     }
     requireNonNull(type, "`type`");
     return new Type(containingPackage, typeClassificationOf(type),
-        TypeNameVisitor.INSTANCE.visit(type.asType()));
+        typeNameVisitor.visit(type.asType()));
   }
 
   private Collection<Reference> findPackageReferences(
@@ -502,7 +477,7 @@ public class UmlFactory {
       superclassElement = extension.getEnv().getTypeUtils().asElement(superclassType);
     }
     if (superclassElement instanceof TypeElement) {
-      TypeName superclassName = TypeNameVisitor.INSTANCE.visit(superclassType);
+      TypeName superclassName = typeNameVisitor.visit(superclassType);
       if (!extension.getExtConfig().getExcludedTypeReferences()
           .contains(superclassName.getQualifiedName())) {
         references.add(new Reference(
@@ -517,7 +492,7 @@ public class UmlFactory {
 
     // Implemented interfaces.
     typeElement.getInterfaces().forEach($interfaceType -> {
-      TypeName interfaceName = TypeNameVisitor.INSTANCE.visit($interfaceType);
+      TypeName interfaceName = typeNameVisitor.visit($interfaceType);
       if (!extension.getExtConfig().getExcludedTypeReferences()
           .contains(interfaceName.getQualifiedName())) {
         references.add(new Reference(
@@ -535,7 +510,7 @@ public class UmlFactory {
     ElementKind enclosingKind = requireNonNull(typeElement.getEnclosingElement()).getKind();
     if (enclosingKind.isClass() || enclosingKind.isInterface()) {
       TypeName parentType =
-          TypeNameVisitor.INSTANCE.visit(typeElement.getEnclosingElement().asType());
+          typeNameVisitor.visit(typeElement.getEnclosingElement().asType());
       references.add(new Reference(
           Reference.from(parentType.getQualifiedName(separator), null),
           PUML_REF__ENCLOSES,
@@ -610,16 +585,20 @@ public class UmlFactory {
         || superclass.getModifiers().contains(Modifier.PROTECTED);
   }
 
+  private boolean isBooleanPrimitive(TypeMirror type) {
+    return "boolean".equals(typeNameVisitor.visit(type).getQualifiedName());
+  }
+
   private boolean isExcludedEnumMethod(ExecutableElement method) {
     if (extension.getExtConfig().getExcludedTypeReferences().contains(Enum.class.getName())
-        && ElementKind.ENUM.equals(requireNonNull(method.getEnclosingElement()).getKind())
+        && ENUM.equals(requireNonNull(method.getEnclosingElement()).getKind())
         && method.getModifiers().contains(Modifier.STATIC)) {
       if ("values".equals(method.getSimpleName().toString()) && method.getParameters().isEmpty())
         return true;
       else if ("valueOf".equals(method.getSimpleName().toString())
           && method.getParameters().size() == 1) {
         String paramType =
-            TypeNameVisitor.INSTANCE.visit(method.getParameters().get(0).asType())
+            typeNameVisitor.visit(method.getParameters().get(0).asType())
                 .getQualifiedName();
         return String.class.getName().equals(paramType);
       }
@@ -728,6 +707,32 @@ public class UmlFactory {
     }
 
     return type;
+  }
+
+  private @Nullable String propertyName(ExecutableElement method) {
+    char[] result = null;
+    final Set<Modifier> modifiers = method.getModifiers();
+    if (modifiers.contains(Modifier.PUBLIC)
+        && !modifiers.contains(Modifier.ABSTRACT)
+        && !modifiers.contains(Modifier.STATIC)) {
+      String name = method.getSimpleName().toString();
+      int params = method.getParameters().size();
+      if (params == 0 && name.length() > 3 && name.startsWith("get")) {
+        // TODO: check non-void return type?
+        result = name.substring(3).toCharArray();
+      } else if (params == 1 && name.length() > 3 && name.startsWith("set")) {
+        // TODO: check void return type?
+        result = name.substring(3).toCharArray();
+      } else if (params == 0 && name.length() > 2 && name.startsWith("is")
+          && isBooleanPrimitive(method.getReturnType())) {
+        result = name.substring(2).toCharArray();
+      }
+    }
+    if (result != null) {
+      result[0] = Character.toLowerCase(result[0]);
+      return new String(result);
+    }
+    return null;
   }
 
   private boolean similarMethodSignatures(ExecutableElement method1, ExecutableElement method2) {

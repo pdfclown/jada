@@ -73,7 +73,7 @@ final class TypeNameVisitor extends SimpleTypeVisitor9<TypeName, Void> {
   private static final ThreadLocal<Set<TypeMirror>> VISITED = ThreadLocal.withInitial(
       () -> Collections.newSetFromMap(new IdentityHashMap<>()));
 
-  private TypeNameVisitor() {
+  TypeNameVisitor() {
   }
 
   @Override

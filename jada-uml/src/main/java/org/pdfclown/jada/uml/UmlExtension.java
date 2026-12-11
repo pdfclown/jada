@@ -235,6 +235,7 @@ public class UmlExtension extends JadaExtension {
       return null;
   }
 
+  @SuppressWarnings("NullableProblems" /* false positive (nonNull) */)
   private Stream<Diagram> generateDiagrams() {
     var factory = new UmlFactory(this);
     var ret = getEnv().getIncludedElements().stream()

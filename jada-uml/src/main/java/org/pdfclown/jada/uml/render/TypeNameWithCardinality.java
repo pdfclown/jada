@@ -69,22 +69,25 @@ final class TypeNameWithCardinality {
    * </ol>
    *
    * @param typeUtils
-   *          The type utils to use for supertype introspection (required).
+   *          The type utils to use for supertype introspection.
    * @return The function to return TypeName with cardinality for use in same-package references.
    */
-  static Function<TypeMirror, TypeNameWithCardinality> function(final Types typeUtils) {
+  static Function<TypeMirror, TypeNameWithCardinality> function(
+      final TypeNameVisitor typeNameVisitor,
+      final Types typeUtils) {
+    requireNonNull(typeNameVisitor, "`typeNameVisitor`");
     requireNonNull(typeUtils, "`typeUtils`");
 
     return $type -> {
       if ($type instanceof ArrayType arrayType) {
-        TypeName componentName = TypeNameVisitor.INSTANCE.visit(arrayType.getComponentType());
+        TypeName componentName = typeNameVisitor.visit(arrayType.getComponentType());
         return new TypeNameWithCardinality(componentName, S + STAR);
       } else if ($type instanceof DeclaredType) {
         var superTypes = new ArrayDeque<>(Set.of($type));
         var checkedTypes = new HashSet<String>();
         while (!superTypes.isEmpty()) {
           TypeMirror superType = superTypes.poll();
-          String qName = TypeNameVisitor.INSTANCE.visit(superType).getQualifiedName();
+          String qName = typeNameVisitor.visit(superType).getQualifiedName();
           if (checkedTypes.add(qName)) { // Don't reiterate
             String cardinality = null;
             if ("java.util.Optional".equals(qName)
@@ -103,7 +106,7 @@ final class TypeNameWithCardinality {
                 .map(c -> superType instanceof DeclaredType declaredType ? declaredType : null)
                 .map(DeclaredType::getTypeArguments)
                 .map(args -> args.size() == 1 ? args.get(0) : null)
-                .map(TypeNameVisitor.INSTANCE::visit);
+                .map(typeNameVisitor::visit);
             if (typeArgument.isPresent())
               return new TypeNameWithCardinality(typeArgument.get(), cardinality);
 
@@ -111,7 +114,7 @@ final class TypeNameWithCardinality {
           }
         }
       }
-      return new TypeNameWithCardinality(TypeNameVisitor.INSTANCE.visit($type), null);
+      return new TypeNameWithCardinality(typeNameVisitor.visit($type), null);
     };
   }
 
