@@ -36,10 +36,10 @@
 package org.pdfclown.jada.uml.render;
 
 import static java.util.Objects.requireNonNull;
-import static java.util.function.Predicate.not;
 import static java.util.stream.Collectors.toCollection;
 import static java.util.stream.Collectors.toList;
 import static javax.lang.model.element.ElementKind.ENUM;
+import static org.pdfclown.jada.uml.render.UmlPostProcessors.propertiesAsFields;
 import static org.pdfclown.jada.uml.util.Plantumls.PUML_NS_SEPARATOR;
 import static org.pdfclown.jada.uml.util.Plantumls.PUML_REF__ASSOCIATES;
 import static org.pdfclown.jada.uml.util.Plantumls.PUML_REF__ENCLOSED_BY;
@@ -59,6 +59,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
@@ -99,8 +100,6 @@ import org.pdfclown.jada.uml.render.model.UmlNode;
  *           <a href="https://github.com/talsma-ict/umldoclet/issues/75">Issue 75</a> for example).
  */
 public class UmlFactory {
-  private static final UmlPostProcessors POST_PROCESSORS = new UmlPostProcessors();
-
   static Visibility visibilityOf(Set<Modifier> modifiers) {
     return modifiers.contains(Modifier.PRIVATE) ? Visibility.PRIVATE
         : modifiers.contains(Modifier.PROTECTED) ? Visibility.PROTECTED
@@ -134,13 +133,19 @@ public class UmlFactory {
         : PUML_REF__IMPLEMENTS;
   }
 
-  // SourceName: IS_ABSTRACT_METHOD
-  private static boolean isAbstractMethod(UmlNode node) {
-    return node instanceof Method m && m.isAbstract();
-  }
-
   private static boolean isBooleanPrimitive(TypeMirror type) {
     return "boolean".equals(TypeNameVisitor.INSTANCE.visit(type).getQualifiedName());
+  }
+
+  /**
+   * @implNote Contrary to the upstream {@code IS_ABSTRACT_METHOD} predicate, this method allows
+   *           {@link UmlNode#removeChildren(Predicate)} to retain both abstract methods and fields
+   *           representing abstract properties (that is, synthesized from abstract accessor
+   *           methods).
+   */
+  private static boolean isTypeMemberConcrete(UmlNode node) {
+    return (node instanceof Method m && !m.isAbstract())
+        || (node instanceof Field f && !f.isFlag(Field.FLAG__ABSTRACT));
   }
 
   private static boolean isVarArgsMethod(Element element) {
@@ -206,11 +211,11 @@ public class UmlFactory {
     Type type = createAndPopulateType(null, classElement);
     var classDiagram = new ClassDiagram(extension.getExtConfig(), type);
 
-    List<TypeName> foundTypeVariables = new ArrayList<>();
-    List<Reference> references = new ArrayList<>();
+    var foundTypeVariables = new ArrayList<TypeName>();
+    var references = new ArrayList<Reference>();
     UmlLiteral sep = UmlLiteral.NEWLINE;
 
-    // Add superclass
+    // Superclass.
     TypeMirror superclassType = classElement.getSuperclass();
     Element superclassElement = extension.getEnv().getTypeUtils().asElement(superclassType);
     while (superclassElement instanceof TypeElement e && !includeSuperclass(e)) {
@@ -226,8 +231,7 @@ public class UmlFactory {
           .contains(superclassName.getQualifiedName())) {
         classDiagram.addChild(sep);
         Type superType = createAndPopulateType(null, (TypeElement) superclassElement);
-        // Only keep abstract methods of supertype.
-        superType.removeChildren(not(UmlFactory::isAbstractMethod));
+        superType.removeChildren(UmlFactory::isTypeMemberConcrete);
         classDiagram.addChild(superType);
         sep = UmlLiteral.EMPTY;
         references.add(new Reference(
@@ -238,7 +242,7 @@ public class UmlFactory {
       }
     }
 
-    // Add interfaces
+    // Interfaces.
     for (TypeMirror interfaceType : classElement.getInterfaces()) {
       TypeName ifName = TypeNameVisitor.INSTANCE.visit(interfaceType);
       if (ifName.getGenerics().length > 0) {
@@ -249,7 +253,7 @@ public class UmlFactory {
         if (extension.getEnv().getTypeUtils().asElement(interfaceType) instanceof TypeElement e) {
           classDiagram.addChild(sep);
           Type implementedType = createAndPopulateType(null, e);
-          implementedType.removeChildren(not(UmlFactory::isAbstractMethod));
+          implementedType.removeChildren(UmlFactory::isTypeMemberConcrete);
           classDiagram.addChild(implementedType);
           sep = UmlLiteral.EMPTY;
         }
@@ -261,7 +265,7 @@ public class UmlFactory {
       }
     }
 
-    // Add containing class reference
+    // Containing class reference.
     ElementKind enclosingKind = requireNonNull(classElement.getEnclosingElement()).getKind();
     if (enclosingKind.isClass() || enclosingKind.isInterface()) {
       TypeName enclosingTypeName =
@@ -274,9 +278,8 @@ public class UmlFactory {
         if (classElement.getEnclosingElement() instanceof TypeElement e) {
           classDiagram.addChild(sep);
           Type enclosingType = createAndPopulateType(null, e);
-          enclosingType.removeChildren(not(UmlFactory::isAbstractMethod));
+          enclosingType.removeChildren(UmlFactory::isTypeMemberConcrete);
           classDiagram.addChild(enclosingType);
-          //noinspection UnusedAssignment
           sep = UmlLiteral.EMPTY;
         }
         references.add(new Reference(
@@ -287,7 +290,7 @@ public class UmlFactory {
       }
     }
 
-    // Add inner classes
+    // Inner classes.
     classElement.getEnclosedElements().stream()
         .filter($child -> $child.getKind().isInterface() || $child.getKind().isClass())
         .filter(TypeElement.class::isInstance).map(TypeElement.class::cast)
@@ -311,10 +314,6 @@ public class UmlFactory {
         .filter(Type.class::isInstance).map(Type.class::cast)
         .filter($ -> $foundTypeVariable.equals($.getName()))
         .forEach($ -> $.updateGenericTypeVariables($foundTypeVariable)));
-
-    if (!extension.getExtConfig().getMethodConfig().isPropertiesFlattened()) {
-      POST_PROCESSORS.propertiesToFields().accept(type);
-    }
 
     return classDiagram;
   }
@@ -362,12 +361,6 @@ public class UmlFactory {
 
     namespace.addChild(UmlLiteral.NEWLINE);
 
-    if (!extension.getExtConfig().getMethodConfig().isPropertiesFlattened()) {
-      namespace.getChildren().stream()
-          .filter(Type.class::isInstance).map(Type.class::cast)
-          .forEach(POST_PROCESSORS.propertiesToFields());
-    }
-
     if (!references.isEmpty()) {
       packageDiagram.addChild(UmlLiteral.NEWLINE);
     }
@@ -392,7 +385,7 @@ public class UmlFactory {
   Field createField(Type containingType, VariableElement variable) {
     Set<Modifier> modifiers = requireNonNull(variable, "`variable`").getModifiers();
     var ret = new Field(containingType, variable.getSimpleName().toString(),
-        TypeNameVisitor.INSTANCE.visit(variable.asType()));
+        TypeNameVisitor.INSTANCE.visit(variable.asType()), Field.FLAG__NONE);
     {
       ret.setVisibility(visibilityOf(modifiers));
       ret.setStatic(modifiers.contains(Modifier.STATIC));
@@ -652,30 +645,41 @@ public class UmlFactory {
   }
 
   private Type populateType(Type type, TypeElement typeElement) {
-    // Add the various parts of the class UML, order matters here, obviously!
     List<? extends Element> enclosedElements = typeElement.getEnclosedElements();
-    if (Type.Classification.ENUM.equals(type.getClassfication())) {
-      enclosedElements.stream()
-          .filter($ -> ElementKind.ENUM_CONSTANT.equals($.getKind()))
-          .filter(VariableElement.class::isInstance).map(VariableElement.class::cast)
-          .map($enumConst -> createField(type, $enumConst))
-          .forEach(type::addChild);
-    }
 
     // Static fields.
     {
+      Stream<? extends Element> staticFieldStream;
       /*
-       * NOTE: As static fields may count in the tens or even hundreds, uselessly bloating their UML
-       * representation, for convenience they are truncated to the first few, followed by an
-       * ellipsis.
+       * Enum constants?
+       *
+       * NOTE: No sorting (the original order is semantically relevant).
+       */
+      if (Type.Classification.ENUM.equals(type.getClassfication())) {
+        staticFieldStream = enclosedElements.stream()
+            .filter($ -> ElementKind.ENUM_CONSTANT.equals($.getKind()));
+      }
+      /*
+       * Regular static fields.
+       *
+       * NOTE: Sorted lexicographically.
+       */
+      else {
+        staticFieldStream = enclosedElements.stream()
+            .filter($ -> ElementKind.FIELD.equals($.getKind()))
+            .filter($ -> $.getModifiers().contains(Modifier.STATIC))
+            .sorted(Comparator.comparing($ -> $.getSimpleName().toString()));
+      }
+
+      /*
+       * NOTE: As static fields (either regular or enum constants) may count in the tens or even
+       * hundreds, uselessly bloating their UML representation, for convenience they are truncated
+       * to the first few, followed by an ellipsis.
        */
       final int staticMaxCount = extension.getExtConfig().getStaticFieldsMaxCount();
       var staticCounter = new MutableInt();
-      enclosedElements.stream()
-          .filter($ -> ElementKind.FIELD.equals($.getKind()))
+      staticFieldStream
           .filter(VariableElement.class::isInstance).map(VariableElement.class::cast)
-          .filter($ -> $.getModifiers().contains(Modifier.STATIC))
-          .sorted(Comparator.comparing($ -> $.getSimpleName().toString()))
           .limit(staticMaxCount + 1)
           .map($field -> staticCounter.getAndIncrement() < staticMaxCount
               ? createField(type, $field)
@@ -692,16 +696,20 @@ public class UmlFactory {
         .map($field -> createField(type, $field))
         .forEach(type::addChild);
 
-    List<ExecutableElement> constructors = enclosedElements.stream()
-        .filter($ -> ElementKind.CONSTRUCTOR.equals($.getKind()))
-        .filter(ExecutableElement.class::isInstance).map(ExecutableElement.class::cast)
-        .collect(toList());
-    if (!isOnlyDefaultConstructor(constructors)) {
-      constructors.stream()
-          .map($ -> createConstructor(type, $))
-          .forEach(type::addChild);
+    // Constructors.
+    {
+      List<ExecutableElement> constructors = enclosedElements.stream()
+          .filter($ -> ElementKind.CONSTRUCTOR.equals($.getKind()))
+          .filter(ExecutableElement.class::isInstance).map(ExecutableElement.class::cast)
+          .collect(toList());
+      if (!isOnlyDefaultConstructor(constructors)) {
+        constructors.stream()
+            .map($ -> createConstructor(type, $))
+            .forEach(type::addChild);
+      }
     }
 
+    // Methods.
     enclosedElements.stream()
         .filter($ -> ElementKind.METHOD.equals($.getKind()))
         .filter(ExecutableElement.class::isInstance).map(ExecutableElement.class::cast)
@@ -709,8 +717,17 @@ public class UmlFactory {
         .map($method -> createMethod(type, $method))
         .forEach(type::addChild);
 
-    return extension.getEnv().getElementUtils().isDeprecated(typeElement) ? type.deprecate()
-        : type;
+    // Properties.
+    if (!extension.getExtConfig().getMethodConfig().isPropertiesFlattened()) {
+      propertiesAsFields(type);
+    }
+
+    // Deprecated?
+    if (extension.getEnv().getElementUtils().isDeprecated(typeElement)) {
+      type.deprecate();
+    }
+
+    return type;
   }
 
   private boolean similarMethodSignatures(ExecutableElement method1, ExecutableElement method2) {

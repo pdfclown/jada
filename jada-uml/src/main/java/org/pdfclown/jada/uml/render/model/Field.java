@@ -35,6 +35,8 @@
  */
 package org.pdfclown.jada.uml.render.model;
 
+import static java.util.Objects.requireNonNull;
+import static org.pdfclown.common.util.Objects.nonNull;
 import static org.pdfclown.jada.uml.render.model.Type.Classification.ENUM;
 
 import java.io.IOException;
@@ -46,9 +48,39 @@ import org.pdfclown.common.util.io.IndentWriter;
  * @author Sjoerd Talsma (original implementation)
  * @author Stefano Chizzolini (adaptation and redesign for Jada)
  */
+@SuppressWarnings("PointlessBitwiseExpression")
 public class Field extends TypeMember {
-  public Field(Type containingType, String name, TypeName type) {
-    super(containingType, name, type);
+  /**
+   * (empty flag)
+   */
+  public static final int FLAG__NONE = 0;
+  /**
+   * Property (synthetic field).
+   */
+  public static final int FLAG__PROPERTY = 1 << 0;
+  /**
+   * Abstract (synthetic field).
+   */
+  public static final int FLAG__ABSTRACT = 1 << 1;
+
+  private final int flags;
+
+  public Field(Type containingType, String name, TypeName type, int flags) {
+    super(containingType, name, requireNonNull(type, "`type`"));
+
+    this.flags = flags;
+  }
+
+  @Override
+  public TypeName getType() {
+    return nonNull(super.getType());
+  }
+
+  /**
+   * Gets whether this field matches the given flags.
+   */
+  public boolean isFlag(int value) {
+    return (flags & value) == value;
   }
 
   @Override
@@ -61,13 +93,13 @@ public class Field extends TypeMember {
 
   @Override
   protected IndentWriter writeTypeTo(IndentWriter out) throws IOException {
-    return isEnumType() ? out : super.writeTypeTo(out);
+    return isEnumConst() ? out : super.writeTypeTo(out);
   }
 
-  private boolean isEnumType() {
+  // SourceName: isEnumType
+  private boolean isEnumConst() {
     return isStatic()
-        && getParent() instanceof Type parentType
-        && ENUM.equals(parentType.getClassfication())
-        && parentType.getName().equals(getType());
+        && getParent().getClassfication().equals(ENUM)
+        && getType().equals(getParent().getName());
   }
 }

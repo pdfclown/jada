@@ -48,7 +48,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
 import org.apache.commons.lang3.function.Failable;
 import org.jspecify.annotations.Nullable;
 import org.pdfclown.common.util.annot.ReadOnly;
@@ -101,7 +100,7 @@ public abstract class UmlNode {
     return getChildren().stream()
         .filter(type::isInstance)
         .map(type::cast)
-        .collect(Collectors.toUnmodifiableList());
+        .toList();
   }
 
   /**

@@ -74,6 +74,20 @@ public class ParameterList extends UmlNode {
       this.type = type;
     }
 
+    /**
+     * Parameter name.
+     */
+    public @Nullable String getName() {
+      return name;
+    }
+
+    /**
+     * Parameter type.
+     */
+    public @Nullable TypeName getType() {
+      return type;
+    }
+
     @Override
     public IndentWriter writeTo(IndentWriter out) throws IOException {
       String sep = EMPTY;

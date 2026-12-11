@@ -37,7 +37,8 @@ package org.pdfclown.jada.uml.render.model;
 
 import static java.util.Objects.requireNonNull;
 import static java.util.Objects.requireNonNullElse;
-import static org.pdfclown.common.util.Exceptions.wrongArg;
+import static org.pdfclown.common.util.Conditions.requireNotBlank;
+import static org.pdfclown.common.util.Objects.nonNull;
 
 import java.io.IOException;
 import java.util.Objects;
@@ -64,15 +65,10 @@ public abstract class TypeMember extends UmlNode {
    * @param type
    *          Declaration type (field) or return type (method); {@code null}, if void method.
    */
-  protected TypeMember(@Nullable Type containingType, String name, @Nullable TypeName type) {
-    super(containingType);
+  protected TypeMember(Type containingType, String name, @Nullable TypeName type) {
+    super(requireNonNull(containingType, "`containingType`"));
 
-    name = requireNonNull(name, "`name`").trim();
-    if (name.isEmpty())
-      throw wrongArg("name", name, "INVALID (empty) for member of {}",
-          containingType != null ? containingType.getName() : type != null ? type : "?");
-
-    this.name = name;
+    this.name = requireNotBlank(name, "`name`");
     this.type = type;
   }
 
@@ -96,6 +92,11 @@ public abstract class TypeMember extends UmlNode {
 
   public String getName() {
     return name;
+  }
+
+  @Override
+  public Type getParent() {
+    return (Type) nonNull(super.getParent());
   }
 
   public @Nullable TypeName getType() {

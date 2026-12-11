@@ -35,20 +35,21 @@
  */
 package org.pdfclown.jada.uml.render;
 
-import static java.util.Objects.requireNonNull;
 import static org.apache.commons.lang3.StringUtils.uncapitalize;
 import static org.pdfclown.common.util.Conditions.requireNotBlank;
+import static org.pdfclown.common.util.Objects.equalsAny;
 
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.List;
 import java.util.Optional;
-import java.util.Set;
-import java.util.function.Consumer;
 import org.jspecify.annotations.Nullable;
+import org.pdfclown.common.util.annot.ReadOnly;
 import org.pdfclown.jada.uml.render.model.Field;
 import org.pdfclown.jada.uml.render.model.Method;
 import org.pdfclown.jada.uml.render.model.ParameterList;
+import org.pdfclown.jada.uml.render.model.ParameterList.Parameter;
 import org.pdfclown.jada.uml.render.model.Type;
 import org.pdfclown.jada.uml.render.model.TypeMember;
 import org.pdfclown.jada.uml.render.model.TypeName;
@@ -60,7 +61,7 @@ import org.pdfclown.jada.uml.render.model.UmlNode;
  * @author Sjoerd Talsma (original implementation)
  * @author Stefano Chizzolini (adaptation and redesign for Jada)
  */
-class UmlPostProcessors {
+final class UmlPostProcessors {
   // SourceName: nl.talsmasoftware.umldoclet.uml.util.JavaBeanProperty
   /**
    * Representation of a property.
@@ -92,43 +93,30 @@ class UmlPostProcessors {
      * @implNote Contrary to the upstream project (which requires properties to be public), members
      *           are considered properties no matter their visibility.
      */
-    public static Collection<Property> detectFrom(@Nullable Type type) {
-      if (type == null)
-        return Set.of();
-
-      final Map<String, Property> propertiesByName = new LinkedHashMap<>();
+    static Collection<Property> detectFrom(Type type) {
+      var propertiesByName = new LinkedHashMap<String, Property>();
       type.getChildren().stream()
           .filter(TypeMember.class::isInstance)
           .map(TypeMember.class::cast)
-          .forEach($typeMember -> propertyNameOf($typeMember).ifPresent(
+          .forEach($typeMember -> propertyName($typeMember).ifPresent(
               $propertyName -> propertiesByName
                   .computeIfAbsent($propertyName, Property::new)
                   .add($typeMember)));
       return propertiesByName.values();
     }
 
-    /**
-     * Determines whether the type is boolean (either primitive {@code boolean} or {@link Boolean}
-     * wrapper).
-     */
     private static boolean isBooleanType(@Nullable TypeName type) {
-      if (type == null)
-        return false;
-
-      var qName = type.getQualifiedName();
-      return "boolean".equals(qName) || "java.lang.Boolean".equals(qName);
+      return type != null && equalsAny(type.getQualifiedName(), "boolean", "java.lang.Boolean");
     }
 
-    /**
-     * Gets the number of parameters of the method.
-     */
-    private static int parameterCount(Method method) {
+    private static @ReadOnly List<UmlNode> parameters(Method method) {
       return method.getChildren().stream()
           .filter(ParameterList.class::isInstance)
-          .map(UmlNode::getChildren).mapToInt(Collection::size)
-          .sum();
+          .map(UmlNode::getChildren)
+          .findFirst().orElse(List.of());
     }
 
+    // SourceName: propertyNameOf
     /**
      * Gets the property name corresponding to the type member, if any.
      * <p>
@@ -140,7 +128,7 @@ class UmlPostProcessors {
      * @implNote Contrary to the upstream project (which requires properties not to be abstract),
      *           abstract accessors are considered properties.
      */
-    private static Optional<String> propertyNameOf(TypeMember member) {
+    private static Optional<String> propertyName(TypeMember member) {
       var ret = Optional.<String>empty();
       if (member instanceof Field) {
         ret = Optional.of(member.getName());
@@ -148,8 +136,9 @@ class UmlPostProcessors {
         // SourceName: propertyNameOfAccessor(Method)
         if (!method.isStatic()) {
           String prefix = null;
+          List<UmlNode> parameters = parameters(method);
           // Getter?
-          if (method.getType() != null && parameterCount(method) == 0) {
+          if (method.getType() != null && parameters.isEmpty()) {
             // Generic getter?
             if (method.getName().startsWith("get")) {
               prefix = "get";
@@ -160,64 +149,67 @@ class UmlPostProcessors {
             }
           }
           // Setter?
-          else if (method.getName().startsWith("set") && parameterCount(method) == 1) {
+          else if (method.getName().startsWith("set") && parameters.size() == 1) {
             prefix = "set";
           }
           if (prefix != null && !prefix.equals(method.getName())) {
-            ret = Optional.of(uncapitalize(
-                method.getName().substring(prefix.length())));
+            ret = Optional.of(uncapitalize(method.getName().substring(prefix.length())));
           }
         }
       }
       return ret;
     }
 
-    private @Nullable Field field;
     private @Nullable Method getter;
     private final String name;
-    @SuppressWarnings({ "FieldCanBeLocal", "unused" })
     private @Nullable Method setter;
 
     private Property(String name) {
       this.name = requireNotBlank(name, "name");
     }
 
+    // SourceName: replaceGetterAndSetterByField
     /**
-     * Replaces the getter and setter methods with the corresponding field in the parent type.
-     * <p>
-     * <span class="important">IMPORTANT: This method modifies the parent {@linkplain Type type}
-     * in-place, therefore it is NOT thread-safe.</span>
-     * </p>
+     * Replaces getter and setter methods with the corresponding field in the parent type.
      *
-     * @implNote Contrary to the upstream project (which requires both getter and setter to be
-     *           present), replacement occurs even if only the getter is present; moreover,
+     * @implNote Contrary to the upstream project, which requires both getter and setter to be
+     *           present, replacement occurs even if only one of them is present; moreover,
      *           {@link Field#isDeprecated() deprecated} is set.
      */
-    void replaceGetterAndSetterByField() {
+    void replaceAccessorsWithField() {
+      Method source = null;
+      TypeName sourceType = null;
       if (getter != null) {
-        // Convert the getter into a field for UML rendering purposes.
-        final var type = (Type) requireNonNull(getter.getParent(), "`getter.getParent()`");
-        field = new Field(type, name, requireNonNull(getter.getType(), "`getter.getType()`"));
+        source = getter;
+        sourceType = getter.getType();
+      } else if (setter != null) {
+        source = setter;
+        sourceType = ((Parameter) parameters(setter).get(0)).getType();
+      }
+      if (source != null) {
+        if (sourceType == null)
+          throw new NullPointerException("Property type (`%s` method)".formatted(source.getName()));
+
+        Field field = new Field(source.getParent(), name, sourceType, Field.FLAG__PROPERTY
+            | (source.isAbstract() ? Field.FLAG__ABSTRACT : Field.FLAG__NONE));
         {
-          field.setVisibility(getter.getVisibility());
-          field.setDeprecated(getter.isDeprecated());
+          field.setVisibility(source.getVisibility());
+          field.setDeprecated(source.isDeprecated());
         }
-        type.removeChildren(this::isSameProperty);
-        type.addChild(field);
+        field.getParent().removeChildren(this::isSameProperty);
+        field.getParent().addChild(field);
       }
     }
 
     /**
-     * Adds a detected {@link Field} or {@link Method} to this property.
+     * Adds a detected {@link Method} to this property.
      * <p>
      * This method assumes that the member conforms to the correct naming convention for JavaBeans,
-     * no additional checks are performed.
+     * no additional check is performed.
      * </p>
      */
     private void add(TypeMember member) {
-      if (member instanceof Field f) {
-        field = f;
-      } else if (member instanceof Method m) {
+      if (member instanceof Method m) {
         if (member.getName().startsWith("set")) {
           setter = m;
         } else {
@@ -227,7 +219,7 @@ class UmlPostProcessors {
     }
 
     /**
-     * Tests whether the {@linkplain #propertyNameOf(TypeMember) property name of} the UML node
+     * Tests whether the {@linkplain #propertyName(TypeMember) property name of} the UML node
      * matches the name of this property.
      *
      * @implNote Although this method accepts any {@link UmlNode}, only {@link Field} and
@@ -235,21 +227,28 @@ class UmlPostProcessors {
      */
     private boolean isSameProperty(UmlNode node) {
       return node instanceof TypeMember typeMember
-          && propertyNameOf(typeMember).filter(name::equals).isPresent();
+          && propertyName(typeMember).filter(name::equals).isPresent();
     }
   }
 
   // SourceName: javaBeanPropertiesAsFieldsPostProcessor
   /**
-   * A post-processor for a UML {@link Type} to replace accessor {@linkplain Method methods} (that
-   * is, getters and setters) with corresponding {@linkplain Field fields}.
+   * Replaces accessor {@linkplain Method methods} (that is, getters and setters) with corresponding
+   * {@linkplain Field fields}.
    *
    * @implNote Contrary to the upstream project, non-public and abstract accessors are considered
    *           properties in order to make UML diagrams as terse and logically consistent as
    *           possible.
    */
-  public Consumer<Type> propertiesToFields() {
-    return $type -> Property.detectFrom($type)
-        .forEach(Property::replaceGetterAndSetterByField);
+  public static void propertiesAsFields(@Nullable Type type) {
+    if (type == null)
+      return;
+
+    Property.detectFrom(type).stream()
+        .sorted(Comparator.comparing($ -> $.name))
+        .forEach(Property::replaceAccessorsWithField);
+  }
+
+  private UmlPostProcessors() {
   }
 }

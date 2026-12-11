@@ -41,6 +41,7 @@ import static org.hamcrest.Matchers.is;
 
 import org.junit.jupiter.api.Test;
 import org.pdfclown.jada.uml.__test.BaseTest;
+import org.pdfclown.jada.uml.render.UmlPostProcessorsTest;
 
 /**
  * @author Sjoerd Talsma (original implementation)
@@ -49,7 +50,8 @@ import org.pdfclown.jada.uml.__test.BaseTest;
 class TypeMemberTest extends BaseTest {
   private static class MinimalTypeMember extends TypeMember {
     private MinimalTypeMember(String name) {
-      super(null, name, null);
+      super(new Type(UmlPostProcessorsTest.UNNAMED, Type.Classification.CLASS,
+          UmlPostProcessorsTest.typeName("Type")), name, null);
     }
   }
 

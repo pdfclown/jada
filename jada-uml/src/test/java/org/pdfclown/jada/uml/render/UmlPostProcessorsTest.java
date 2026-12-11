@@ -44,7 +44,6 @@ import static org.junit.jupiter.api.Assertions.fail;
 import static org.pdfclown.common.util.Chars.DOT;
 import static org.pdfclown.common.util.Strings.EMPTY;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.pdfclown.jada.uml.__test.BaseTest;
 import org.pdfclown.jada.uml.render.model.Field;
@@ -58,28 +57,21 @@ import org.pdfclown.jada.uml.render.model.TypeName;
  * @author Sjoerd Talsma (original implementation)
  * @author Stefano Chizzolini (adaptation and redesign for Jada)
  */
-class UmlPostProcessorsTest extends BaseTest {
-  private static final Namespace UNNAMED = new Namespace(null, EMPTY, null);
+public class UmlPostProcessorsTest extends BaseTest {
+  public static final Namespace UNNAMED = new Namespace(null, EMPTY, null);
 
-  private static TypeName typeName(String qualified) {
+  public static TypeName typeName(String qualified) {
     int lastDot = qualified.lastIndexOf(DOT);
     String simpleName = lastDot >= 0 ? qualified.substring(lastDot + 1) : qualified;
     String packagename = lastDot > 0 ? qualified.substring(0, lastDot) : EMPTY;
     return new TypeName(packagename, simpleName, qualified);
   }
 
-  private UmlPostProcessors postProcessors;
-
-  @BeforeEach
-  void onEachBefore() {
-    postProcessors = new UmlPostProcessors();
-  }
-
   // SourceName: testJavaBeanPropertiesAsFieldsPostProcessorAcceptsEmptyType
   @Test
-  void propertiesToFields__acceptsEmptyType() {
+  void propertiesAsFields__acceptsEmptyType() {
     var emptyType = new Type(UNNAMED, Classification.CLASS, typeName("EmptyType"));
-    postProcessors.propertiesToFields().accept(emptyType);
+    UmlPostProcessors.propertiesAsFields(emptyType);
 
     assertThat(emptyType.getPackageName(), equalTo(""));
     assertThat(emptyType.getClassfication(), is(Classification.CLASS));
@@ -89,9 +81,9 @@ class UmlPostProcessorsTest extends BaseTest {
 
   // SourceName: testJavaBeanPropertiesAsFieldsPostProcessorAcceptsNull
   @Test
-  void propertiesToFields__acceptsNull() {
+  void propertiesAsFields__acceptsNull() {
     try {
-      postProcessors.propertiesToFields().accept(null);
+      UmlPostProcessors.propertiesAsFields(null);
     } catch (NullPointerException ex) {
       fail("postprocessor should just accept null.");
     }
@@ -99,7 +91,7 @@ class UmlPostProcessorsTest extends BaseTest {
 
   // SourceName: testJavaBeanPropertiesAsFielsPostProcessorSimpleAccessors
   @Test
-  void propertiesToFiels__simpleAccessors() {
+  void propertiesAsFields__simpleAccessors() {
     var simpleBean = new Type(UNNAMED, Classification.CLASS, typeName("SimpleBean"));
     var businessMethod = new Method(simpleBean, "someBusinessMethod", null);
     var getter = new Method(simpleBean, "getStringValue", typeName("java.lang.String"));
@@ -112,7 +104,7 @@ class UmlPostProcessorsTest extends BaseTest {
     assertThat(simpleBean.getChildren(Method.class), hasSize(3));
     assertThat(simpleBean.getChildren(Field.class), is(empty()));
 
-    postProcessors.propertiesToFields().accept(simpleBean);
+    UmlPostProcessors.propertiesAsFields(simpleBean);
 
     assertThat(simpleBean.getChildren(Method.class), hasSize(1));
     assertThat(simpleBean.getChildren(Method.class).get(0).getName(),
