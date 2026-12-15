@@ -6,4 +6,4 @@ Jada > [Documentation](README.md) >
 
 Anytime the following dependencies are updated (manually or via Dependabot PRs), the project MUST be aligned through additional chores:
 
-- [common dependency updates](https://github.com/pdfclown/pdfclown-common/blob/main/docs/common/maintenance.md#dependency-updates) < pdfClown.org
+- [common dependency updates](https://github.com/pdfclown/pdfclown-common/blob/v0.10.0/docs/common/maintenance.md#dependency-updates) < pdfClown.org

@@ -3,9 +3,8 @@
 # <https://github.com/commit-check/commit-check>
 #
 [branch]
-# See <https://github.com/pdfclown/pdfclown-common/blob/main/docs/common/scm.md#branches> for more
-# information.
 conventional_branch = true
+# See <https://github.com/pdfclown/pdfclown-common/blob/v0.10.0/docs/common/scm.md#branches>.
 allow_branch_types = [
     "build", "bump",
     "chore", "ci",

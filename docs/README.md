@@ -10,8 +10,8 @@ This is a collection of documents about the Jada project.
 
 ## [Contributing](CONTRIBUTING.md)
 
-## [Project Conventions](https://github.com/pdfclown/pdfclown-common/blob/main/docs/common/conventions.md) < pdfClown.org
+## [Project Conventions](https://github.com/pdfclown/pdfclown-common/blob/v0.10.0/docs/common/conventions.md) < pdfClown.org
 
 ## [Project Maintenance](maintenance.md)
 
-## [Cheatsheets](https://github.com/pdfclown/pdfclown-common/blob/main/docs/common/cheatsheets.md) < pdfClown.org
+## [Cheatsheets](https://github.com/pdfclown/pdfclown-common/blob/v0.10.0/docs/common/cheatsheets.md) < pdfClown.org
