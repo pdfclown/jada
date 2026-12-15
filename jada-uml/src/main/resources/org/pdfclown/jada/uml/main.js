@@ -133,6 +133,53 @@ SVGInject.setOptions({
         panZoom.fit()
         panZoom.center()
       })
+
+      if (!SUPPORT_TOUCH) {
+        addZoomTooltip(svg, 'TIP:\nTo zoom, hold SHIFT key and scroll on a region.\nTo reach a region, grab the surface.');
+      }
     }
   }
 });
+
+function addZoomTooltip(svg, text) {
+  const controls = svg.querySelector('#svg-pan-zoom-controls');
+  if (!controls) return;
+
+  const tooltip = document.createElement('div');
+  tooltip.setAttribute('role', 'tooltip');
+  tooltip.textContent = text;
+  Object.assign(tooltip.style, {
+    position: 'fixed',
+    display: 'none',
+    padding: '6px 10px',
+    background: '#222',
+    borderRadius: '4px',
+    color: '#fff',
+    font: '13px sans-serif',
+    pointerEvents: 'none',
+    whiteSpace: 'pre-line',
+    zIndex: '1000'
+  });
+
+  const show = () => {
+    // Appended on demand, so no orphan stays in the DOM while hidden
+    document.body.appendChild(tooltip);
+    tooltip.style.display = 'block';
+
+    const rect = controls.getBoundingClientRect();
+    tooltip.style.left = `${Math.max(8, rect.right - tooltip.offsetWidth)}px`;
+    tooltip.style.top = `${Math.max(8, rect.top - tooltip.offsetHeight - 8)}px`;
+  };
+
+  const hide = () => tooltip.remove();
+
+  controls.addEventListener('mouseenter', show);
+  controls.addEventListener('mouseleave', hide);
+
+  // Cleanup, for when the SVG is removed or re-rendered.
+  return () => {
+    hide();
+    controls.removeEventListener('mouseenter', show);
+    controls.removeEventListener('mouseleave', hide);
+  };
+}
