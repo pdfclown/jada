@@ -26,7 +26,7 @@ Compared to its upstream project (UMLDoclet), JadaUML differs in the following a
         - `--uml-image-dir`: replaces `--uml-image-directory`.
         - `--uml-package-deps-check-cyclic`: replaces `--fail-on-cyclic-package-dependencies`, changing its logic — see "cyclic package dependencies" here below for further information.
         - `--uml-package-deps-exclude`: replaces `--uml-excluded-package-dependencies`, extending exclusion filters (now wildcard-based (default: `"java.*,javax.*"`) instead of prefix-based (original default: `"java,javax"`)) for additional flexibility. Moreover, this argument can be prefixed by a modifier (`'+'` or `'-'`) which, respectively, appends or removes the new filters to/from the existing ones instead of replacing them, for incremental definitions (no modifier means collection overriding).
-        - `--uml-package-deps-max-count`: limits the number of packages in the dependencies diagram (default: 10) in order to keep it tidy (the upstream project, which had no limit, ended up with cluttered diagrams as soon as the documented projects became a bit complex; this regressive behavior has been [successively addressed](https://github.com/talsma-ict/umldoclet/pull/738) via coarse boolean logic); the packages are ordered by dependency count before being filtered, ensuring the ones most referenced across the project stick out. This diagram can also be suppressed by simply setting this option to zero.
+        - `--uml-package-deps-max-count`: limits the number of packages in the dependencies diagram (default: 10; zero, to suppress the diagram altogether) in order to keep it tidy. The packages are sorted by dependency count before being filtered, so that the ones most referenced across the documented project stand out. The upstream project, which originally had no limit, [later addressed](https://github.com/talsma-ict/umldoclet/pull/738) cluttered diagrams through coarse boolean logic.
         - `--uml-properties-flatten`: replaces `--uml-java-bean-properties-as-fields` inverting its logic — see "properties" here below for further information.
         - `--uml-server-timeout`: replaces `--uml-timeout`.
         - `--uml-server-url`: replaces `--plantuml-server-url`.
@@ -51,14 +51,16 @@ Nonetheless, if users are keen on verbosity, `--uml-properties-flatten` CLI opti
   - [NEW] **UML diagrams** have their HTML tags associated to `uml` CSS class for custom styling.
   - [NEW] **SVG diagrams** are dynamically embedded to overcome the limitations of `<object>` elements, providing built-in zooming and panning for complex package diagrams, and seamless adaptation to dark mode.
   - internally:
-    - **types and members naming** has been harmonized to maximize consistency and minimize ambiguities.
-    - **types** have been reorganized to adhere to Jada design style.
-    - **tests** have been reorganized and split between unit tests (`*Test`) and integration tests (`*IT`), leveraging the [pdfclown-common-build](https://github.com/pdfclown/pdfclown-common/tree/main/pdfclown-common-build) testing harness to simplify Javadoc environment configuration and output directories layout.
+    - functionality:
+      - [CHANGE] **diagram insertion** is based on jsoup instead of raw text scan
+    - [CHANGE] codebase:
+      - **type and member naming** has been harmonized to maximize consistency and minimize ambiguity.
+      - **types** have been reorganized to adhere to Jada design style.
+      - **tests** have been reorganized and split between unit tests (`*Test`) and integration tests (`*IT`), leveraging the [pdfclown-common-build](https://github.com/pdfclown/pdfclown-common/tree/main/pdfclown-common-build) testing harness to simplify Javadoc environment configuration and output directories layout.
 
 ## Source code
 
-In the source code, `SourceName:`-tagged comments provide mappings to the corresponding upstream
-elements in case of renaming.
+In the source code, `SourceName:`-tagged comments provide mappings to the corresponding upstream elements.
 
 ### Fork reconciliation
 
