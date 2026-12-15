@@ -1,3 +1,54 @@
+## v0.5.0 (2026-12-15)
+
+### BREAKING CHANGE
+
+- - `Type::updateGenericTypeVariables` renamed as `updateTypeParameters`
+  - `TypeName::getGenerics` renamed as `getTypeParameters`
+- `JadaMocks` renamed as `JadaTests`
+- `Parameters` renamed as `ParameterList`, `UmlCharacters` renamed as `UmlLiteral`
+- `TypeName::getPackageName` is no more nullable
+- `UmlConfig::resolveExternalLinkToType` replaced by `JadaConfig::resolveLink`
+- script hooks directory (`scripts`) renamed as `hooks`
+
+### Feat
+
+- **core**:
+  - reimplement and generalize link resolution
+  - rename `JadaMocks` as `JadaTests`
+- **uml**:
+  - add tooltip (title) to diagram links
+  - add zoom tooltip to svg-pan-zoom GUI
+  - improve property rendering
+  - normalize class names
+- add `jada-test` module
+
+### Fix
+
+- **deps**:
+  - bump net.sourceforge.plantuml:plantuml-asl from 1.2026.2 to 1.2026.6 (#16)
+  - bump net.sourceforge.plantuml:plantuml-asl from 1.2026.6 to 1.2026.10 (#24)
+  - bump org.pdfclown:pdfclown-common-base from 0.7.0 to 0.8.0
+  - bump org.pdfclown:pdfclown-common-base to 0.10.0
+  - bump testcontainers.version from 1.21.4 to 2.0.5
+- **ext**:
+  - fix compilation unit resolution for `@reuseDoc` tag
+- **uml**:
+  - fix invalid (empty) property name detection
+  - normalize `TypeName::getPackageName`
+  - reconcile codebase with upstream project (commit 6374a7c)
+  - reconcile codebase with upstream project (commit 787aef6)
+
+### Refactor
+
+- **build**:
+  - improve `JadaDebug`
+- **core**:
+  - rename script hooks directory
+- **uml**:
+  - normalize code
+  - normalize generics API
+- clean up code
+
 ## v0.4.1 (2026-05-14)
 
 ### Fix
