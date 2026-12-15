@@ -200,19 +200,20 @@ public class Type extends UmlNode {
     packageNameInclusive = value;
   }
 
+  // SourceName: updateGenericTypeVariables
   /**
    * Updates generic type variables.
    */
-  public void updateGenericTypeVariables(@Nullable TypeName name) {
+  public void updateTypeParameters(@Nullable TypeName name) {
     if (name != null && name.getQualifiedName().equals(this.name.getQualifiedName())) {
-      final TypeName[] generics = this.name.getGenerics();
+      final TypeName[] typeParameters = this.name.getTypeParameters();
       this.name = name;
-      if (generics.length == name.getGenerics().length) {
+      if (typeParameters.length == name.getTypeParameters().length) {
         getChildren().stream()
             .filter(TypeMember.class::isInstance).map(TypeMember.class::cast)
             .forEach($member -> {
-              for (int i = 0; i < generics.length; i++) {
-                $member.replaceParameterizedType(generics[i], name.getGenerics()[i]);
+              for (int i = 0; i < typeParameters.length; i++) {
+                $member.replaceParameterizedType(typeParameters[i], name.getTypeParameters()[i]);
               }
             });
       }

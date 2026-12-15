@@ -186,7 +186,7 @@ public class UmlFactory {
     Type type = createAndPopulateType(null, classElement);
     var classDiagram = new ClassDiagram(extension.getExtConfig(), type);
 
-    var foundTypeVariables = new ArrayList<TypeName>();
+    var foundTypeParameters = new ArrayList<TypeName>();
     var references = new ArrayList<Reference>();
     UmlLiteral sep = UmlLiteral.NEWLINE;
 
@@ -199,8 +199,8 @@ public class UmlFactory {
     }
     if (superclassElement instanceof TypeElement) {
       final TypeName superclassName = typeNameVisitor.visit(superclassType);
-      if (superclassName.getGenerics().length > 0) {
-        foundTypeVariables.add(superclassName);
+      if (superclassName.getTypeParameters().length > 0) {
+        foundTypeParameters.add(superclassName);
       }
       if (!extension.getExtConfig().getExcludedTypeReferences()
           .contains(superclassName.getQualifiedName())) {
@@ -220,8 +220,8 @@ public class UmlFactory {
     // Interfaces.
     for (TypeMirror interfaceType : classElement.getInterfaces()) {
       TypeName ifName = typeNameVisitor.visit(interfaceType);
-      if (ifName.getGenerics().length > 0) {
-        foundTypeVariables.add(ifName);
+      if (ifName.getTypeParameters().length > 0) {
+        foundTypeParameters.add(ifName);
       }
       if (!extension.getExtConfig().getExcludedTypeReferences()
           .contains(ifName.getQualifiedName())) {
@@ -245,8 +245,8 @@ public class UmlFactory {
     if (enclosingKind.isClass() || enclosingKind.isInterface()) {
       TypeName enclosingTypeName =
           typeNameVisitor.visit(classElement.getEnclosingElement().asType());
-      if (enclosingTypeName.getGenerics().length > 0) {
-        foundTypeVariables.add(enclosingTypeName);
+      if (enclosingTypeName.getTypeParameters().length > 0) {
+        foundTypeParameters.add(enclosingTypeName);
       }
       if (!extension.getExtConfig().getExcludedTypeReferences()
           .contains(enclosingTypeName.getQualifiedName())) {
@@ -285,10 +285,10 @@ public class UmlFactory {
       references.forEach(classDiagram::addChild);
     }
 
-    foundTypeVariables.forEach($foundTypeVariable -> classDiagram.getChildren().stream()
+    foundTypeParameters.forEach($foundTypeParameter -> classDiagram.getChildren().stream()
         .filter(Type.class::isInstance).map(Type.class::cast)
-        .filter($ -> $foundTypeVariable.equals($.getName()))
-        .forEach($ -> $.updateGenericTypeVariables($foundTypeVariable)));
+        .filter($ -> $foundTypeParameter.equals($.getName()))
+        .forEach($ -> $.updateTypeParameters($foundTypeParameter)));
 
     return classDiagram;
   }

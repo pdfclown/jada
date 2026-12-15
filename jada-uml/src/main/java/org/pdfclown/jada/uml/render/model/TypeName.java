@@ -45,6 +45,7 @@ import static org.pdfclown.jada.core.util.Objects.sqnd;
 
 import java.io.IOException;
 import org.jspecify.annotations.Nullable;
+import org.pdfclown.common.util.annot.Snapshot;
 import org.pdfclown.jada.uml.UmlConfig.TypeMode;
 
 /**
@@ -79,7 +80,7 @@ public class TypeName {
 
     private Array(TypeName componentType) {
       super(componentType.packageName, componentType.simpleName, componentType.qualifiedName,
-          componentType.generics);
+          componentType.typeParameters);
     }
 
     @Override
@@ -115,13 +116,13 @@ public class TypeName {
       return new Variable(variable, requireNonNull(bound, "`bound`"), false);
     }
 
-    private final String variable;
     // SourceName: isExtends
     private final boolean extends_;
+    private final String variable;
 
     private Variable(String variable, TypeName bound, boolean extends_) {
       super(requireNonNull(bound, "`bound`").packageName, bound.simpleName, bound.qualifiedName,
-          bound.generics);
+          bound.typeParameters);
 
       this.variable = variable;
       this.extends_ = extends_;
@@ -150,20 +151,21 @@ public class TypeName {
     return mode != null && mode.name().startsWith("QUALIFIED");
   }
 
-  private final TypeName[] generics;
   // SourceName: packagename
   private final String packageName;
   // SourceName: qualified
   private final String qualifiedName;
   // SourceName: simple
   private final String simpleName;
+  // SourceName: generics
+  private final TypeName[] typeParameters;
 
   public TypeName(String packageName, String simpleName, String qualifiedName,
-      TypeName... generics) {
+      TypeName... typeParameters) {
     this.packageName = requireNonNull(packageName, "`packageName`");
     this.simpleName = requireNonNull(simpleName, "`simpleName`");
     this.qualifiedName = requireNonNull(qualifiedName, "`qualifiedName`");
-    this.generics = requireNonNull(generics, "`generics`").clone();
+    this.typeParameters = requireNonNull(typeParameters, "`typeParameters`").clone();
   }
 
   /**
@@ -187,10 +189,6 @@ public class TypeName {
    */
   public String getEnclosedName() {
     return sqnd(qualifiedName, packageName);
-  }
-
-  public TypeName[] getGenerics() {
-    return generics.clone();
   }
 
   /**
@@ -223,6 +221,14 @@ public class TypeName {
    */
   public String getSimpleName() {
     return simpleName;
+  }
+
+  // SourceName: getGenerics
+  /**
+   * Type variables declared by the generic declaration of the type.
+   */
+  public TypeName @Snapshot [] getTypeParameters() {
+    return typeParameters.clone();
   }
 
   @Override
@@ -262,10 +268,10 @@ public class TypeName {
 
   private <A extends Appendable> A writeGenericsTo(A output, TypeMode mode)
       throws IOException {
-    if (generics.length > 0) {
+    if (typeParameters.length > 0) {
       StringBuilder buffer = new StringBuilder();
       String sep = "<";
-      for (TypeName generic : generics) {
+      for (TypeName generic : typeParameters) {
         buffer.append(sep).append(generic.toUml(mode, null));
         sep = ", ";
       }
