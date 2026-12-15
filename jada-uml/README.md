@@ -70,7 +70,7 @@ In the source code, `SourceName:`-tagged comments provide mappings to the corres
 <td><b>Upstream package</b></td>
 <td><b>Upstream commit*</b></td>
 </tr>
-<tr><td><code>org.pdfclown.jada.uml</code></td><td><code><a href="https://github.com/talsma-ict/umldoclet/tree/6374a7cadfad1a3c4d6fc61e75cdc6caaed33d1d/src/main/java/nl/talsmasoftware/umldoclet">nl.talsmasoftware.umldoclet</a></code></td><td><a href="https://github.com/talsma-ict/umldoclet/commit/6374a7cadfad1a3c4d6fc61e75cdc6caaed33d1d">6374a7c</a> (2026-06-18_13:09+0200)</td>
+<tr><td><code>org.pdfclown.jada.uml</code></td><td><code><a href="https://github.com/talsma-ict/umldoclet/tree/787aef664dc5ba5b430f383232b5336e9b28acca/src/main/java/nl/talsmasoftware/umldoclet">nl.talsmasoftware.umldoclet</a></code></td><td><a href="https://github.com/talsma-ict/umldoclet/commit/787aef664dc5ba5b430f383232b5336e9b28acca">787aef6</a> (2026-12-14_11:14+0100)</td>
 </tr>
 </table>
 [*] Latest commit reconciled
