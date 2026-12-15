@@ -64,6 +64,11 @@
     <jdk17.home>jdk17.home NOT SET (configure it in settings.xml with the path to local installation of JDK 17)</jdk17.home>
     <!-- Automatic module name (JPMS) - NOTE: Each module MUST define its own unique JPMS name -->
     <projectJpmsName/>
+
+    <!--
+      VERSIONS
+    -->
+    <testcontainers.version>2.0.5</testcontainers.version>
   </properties>
 
   <dependencyManagement>
@@ -210,7 +215,12 @@
               <link>
                 <groupId>org.pdfclown</groupId>
                 <artifactId>jada-core</artifactId>
-                <url>https://javadoc.io/doc/org.pdfclown/jada-core/${project.version}</url>
+                <url>https://javadoc.io/doc/org.pdfclown/jada-core/${project.version}/</url>
+              </link>
+              <link>
+                <groupId>org.testcontainers</groupId>
+                <artifactId>testcontainers-junit-jupiter</artifactId>
+                <url>https://javadoc.io/doc/org.testcontainers/testcontainers/${testcontainers.version}/</url>
               </link>
             </dependencyLinks>
 
@@ -221,8 +231,8 @@
                 matched by `offlineLinks/link/url`) to the local path where Javadoc files are
                 generated (`offlineLinks/link/location`) -->
               <link>
-                <url>https://javadoc.io/doc/org.pdfclown/jada-core/${project.version}</url>
-                <location>${maven.multiModuleProjectDirectory}/jada-core/target/reports/apidocs</location>
+                <url>https://javadoc.io/doc/org.pdfclown/jada-core/${project.version}/</url>
+                <location>${maven.multiModuleProjectDirectory}/jada-core/target/reports/apidocs/</location>
               </link>
             </offlineLinks>
           </configuration>

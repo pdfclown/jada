@@ -28,11 +28,6 @@
       OVERRIDDEN PROPERTIES
     -->
     <projectJpmsName>org.pdfclown.jada.build</projectJpmsName>
-
-    <!--
-      VERSIONS
-    -->
-    <testcontainers.version>2.0.5</testcontainers.version>
   </properties>
 
   <dependencies>
