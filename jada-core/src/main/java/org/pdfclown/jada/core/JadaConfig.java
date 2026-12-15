@@ -12,30 +12,51 @@
  */
 package org.pdfclown.jada.core;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
+import static java.nio.file.Files.isRegularFile;
 import static java.util.Collections.unmodifiableList;
 import static java.util.Collections.unmodifiableMap;
 import static java.util.Objects.requireNonNull;
+import static org.apache.commons.lang3.StringUtils.stripEnd;
+import static org.pdfclown.common.util.Chars.ANGLE_BRACKET_OPEN;
+import static org.pdfclown.common.util.Chars.BACKSLASH;
 import static org.pdfclown.common.util.Chars.DOT;
+import static org.pdfclown.common.util.Chars.SLASH;
 import static org.pdfclown.common.util.Exceptions.runtime;
 import static org.pdfclown.common.util.Exceptions.unexpected;
 import static org.pdfclown.common.util.Exceptions.wrongArg;
 import static org.pdfclown.common.util.Exceptions.wrongArgOpt;
+import static org.pdfclown.common.util.Objects.anyThat;
 import static org.pdfclown.common.util.Objects.fqn;
 import static org.pdfclown.common.util.Objects.textLiteral;
 import static org.pdfclown.common.util.Strings.EMPTY;
+import static org.pdfclown.common.util.Strings.S;
+import static org.pdfclown.common.util.function.Functions.to;
+import static org.pdfclown.common.util.function.Functions.toElse;
+import static org.pdfclown.common.util.function.Functions.toOrNull;
+import static org.pdfclown.common.util.io.Files.FILE_EXTENSION__HTML;
 import static org.pdfclown.common.util.io.Files.filename;
 import static org.pdfclown.common.util.io.Files.normal;
+import static org.pdfclown.common.util.net.Uris.uri;
 import static org.pdfclown.common.util.reflect.Reflects.stackFrame;
 import static org.pdfclown.jada.core.internal.JadaMessage.P__OPERATION;
+import static org.pdfclown.jada.core.internal.temp.util.system.Clis.parseLocation;
+import static org.pdfclown.jada.core.util.Objects.sqnd;
+import static org.pdfclown.jada.core.util.lang.Javadocs.FILENAME__ELEMENT_LIST;
 import static org.pdfclown.jada.core.util.lang.Javadocs.FILENAME__MODULE_SUMMARY;
+import static org.pdfclown.jada.core.util.lang.Javadocs.FILENAME__PACKAGE_LIST;
 import static org.pdfclown.jada.core.util.lang.Javadocs.FILENAME__PACKAGE_SUMMARY;
+import static org.pdfclown.jada.core.util.lang.LangModels.MODULE__UNNAMED;
 
 import com.sun.tools.javac.util.Log;
 import com.sun.tools.javac.util.Log.WriterKind;
+import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.io.PrintWriter;
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -49,9 +70,11 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import javax.lang.model.SourceVersion;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ModuleElement;
 import javax.lang.model.element.PackageElement;
+import javax.lang.model.element.TypeElement;
 import javax.tools.Diagnostic.Kind;
 import javax.tools.DocumentationTool;
 import javax.tools.JavaFileManager;
@@ -176,6 +199,236 @@ public class JadaConfig extends SystemConfig implements JadaObject {
             // Not found: keep walking the call stack!
             .orElse(false));
       }
+    }
+  }
+
+  /**
+   * Manages links to Javadoc pages.
+   * <p>
+   * Links can be defined as follows:
+   * </p>
+   * <ul>
+   * <li><b>local</b> (implicit)</li>
+   * <li><b>external</b> ({@linkplain #register(String, String) registered})</li>
+   * <li><b>Java platform</b> (implicit external — JDK 16+)</li>
+   * </ul>
+   *
+   * @author Stefano Chizzolini
+   */
+  private static class LinkManager {
+    /**
+     * External link.
+     * <p>
+     * Locations are in absolute form, with trailing path separator (safe for
+     * {@linkplain URI#resolve(String) resolution}).
+     * </p>
+     *
+     * @param baseUri
+     *          Target base location.
+     * @param listBaseUri
+     *          Element list base location.
+     * @author Stefano Chizzolini
+     */
+    private record ExternalLink(URI baseUri, URI listBaseUri) {
+      private static URI location(String value, Path baseDir) {
+        return to(parseLocation(stripEnd(value, S + SLASH + BACKSLASH) + SLASH),
+            $ -> $ instanceof Path p ? baseDir.resolve(p).toUri() : (URI) $);
+      }
+
+      /**
+       * @param rawBaseUri
+       *          Base link target (either URI or filesystem path; either absolute or relative).
+       * @param rawListBaseUri
+       *          Element list directory (either URI or filesystem path; either absolute or
+       *          relative).
+       * @param outputDir
+       *          Javadoc build directory (used to resolve relative locations).
+       */
+      static ExternalLink of(String rawBaseUri, String rawListBaseUri, Path outputDir) {
+        URI baseUri;
+        try {
+          baseUri = location(rawBaseUri, outputDir);
+        } catch (RuntimeException ex) {
+          throw wrongArg("rawBaseUri", rawBaseUri, null, ex);
+        }
+
+        URI listBaseUri;
+        try {
+          listBaseUri = location(rawListBaseUri, outputDir);
+        } catch (RuntimeException ex) {
+          throw wrongArg("rawListBaseUri", rawListBaseUri, null, ex);
+        }
+
+        return new ExternalLink(baseUri, listBaseUri);
+      }
+
+      @Override
+      public String toString() {
+        return baseUri.equals(listBaseUri) ? baseUri.toString()
+            : "%s [%s]".formatted(baseUri, listBaseUri);
+      }
+    }
+
+    /**
+     * External target.
+     *
+     * @param baseUri
+     *          Target base location.
+     * @param module
+     *          Module name.
+     * @author Stefano Chizzolini
+     */
+    private record ExternalTarget(URI baseUri, String module) {
+    }
+
+    private final JadaConfig config;
+    private final List<ExternalLink> externalLinks = new ArrayList<>();
+
+    /*
+     * DERIVED FIELDS
+     */
+    private transient @MonotonicNonNull @Nullable Map<String, ExternalTarget> externalTargets;
+    private transient @MonotonicNonNull @Nullable URI javaPlatformBaseUri;
+    private transient @MonotonicNonNull @Nullable SourceVersion sourceVersion;
+
+    private LinkManager(JadaConfig config) {
+      this.config = config;
+    }
+
+    public void register(String rawBaseUri, String rawListBaseUri) {
+      externalLinks.add(LinkManager.ExternalLink.of(rawBaseUri, rawListBaseUri,
+          config.getOutputDirectory()));
+    }
+
+    private URI getJavaPlatformBaseUri() {
+      if (javaPlatformBaseUri == null) {
+        int release = Integer.parseInt(getSourceVersion().name().substring("RELEASE_".length()));
+        javaPlatformBaseUri = uri("https://docs.oracle.com/en/java/javase/" + release
+            + "/docs/api/");
+      }
+      return javaPlatformBaseUri;
+    }
+
+    private SourceVersion getSourceVersion() {
+      if (sourceVersion == null) {
+        sourceVersion = config.getEnv().getSourceVersion();
+      }
+      return sourceVersion;
+    }
+
+    private void loadElementList(ExternalLink link) {
+      config.getLog().print(Kind.OTHER, this, "Element list at {0} loading...", link);
+
+      if (Stream.of(
+          FILENAME__ELEMENT_LIST /* JDK 10+ */,
+          FILENAME__PACKAGE_LIST /* JDK 9- */)
+          .anyMatch($ -> readElementList(link.listBaseUri().resolve($), link.baseUri()))) {
+        config.getLog().print(Kind.NOTE, this, "Element list at {0} LOADED", link);
+      } else {
+        config.getLog().print(Kind.ERROR, this, "Element list at {0} UNAVAILABLE", link);
+      }
+    }
+
+    private boolean readElementList(URI location, URI baseUri) {
+      requireNonNull(externalTargets);
+
+      try {
+        try (var reader = new BufferedReader(
+            new InputStreamReader(location.toURL().openStream(), UTF_8))) {
+          String module = MODULE__UNNAMED /*
+                                           * Default module (in case of `package-list` there is no
+                                           * "module:" line)
+                                           */;
+          String line;
+          while ((line = toOrNull(reader.readLine(), String::strip)) != null) {
+            if (line.contains(S + ANGLE_BRACKET_OPEN)) {
+              /*
+               * NOTE: In case of missing file, some servers respond with an HTML error page.
+               */
+              config.getLog().print(Kind.WARNING, this,
+                  "Element list at \"{0}\" INVALID (HTML content) -- IGNORED", location);
+              return false;
+            } else if (line.startsWith("module:")) {
+              module = line.substring("module:".length());
+            } else if (SourceVersion.isName(line, getSourceVersion())) {
+              externalTargets.putIfAbsent(line, new ExternalTarget(baseUri, module));
+            } else if (!line.isEmpty()) {
+              config.getLog().print(Kind.WARNING, this,
+                  "Package name at \"{0}\":{1} INVALID -- IGNORED", location, line);
+            }
+          }
+        }
+        return true;
+      } catch (Exception ex) {
+        return false;
+      }
+    }
+
+    private Optional<URI> resolveExternalLink(PackageElement package_) {
+      return resolveExternalLink(package_, package_, FILENAME__PACKAGE_SUMMARY);
+    }
+
+    private Optional<URI> resolveExternalLink(PackageElement package_, Element element,
+        String pageName) {
+      if (externalTargets == null) {
+        synchronized (this) {
+          externalTargets = new HashMap<>();
+          externalLinks.forEach(this::loadElementList);
+        }
+      }
+
+      URI baseUri;
+      String moduleName;
+      String packageName = package_.getQualifiedName().toString();
+      ExternalTarget target = externalTargets.get(packageName);
+      // Registered link?
+      if (target != null) {
+        baseUri = target.baseUri();
+        moduleName = target.module();
+      }
+      // Automatic Java platform link.
+      else {
+        baseUri = getJavaPlatformBaseUri();
+
+        ModuleElement module = config.getEnv().getElementUtils().getModuleOf(element);
+        if (module == null || module.isUnnamed() || config.getEnv().isIncluded(element)) {
+          config.getLog().print(Kind.WARNING, this,
+              "Link for {0} NOT FOUND (not in external Java platform)", element);
+          return Optional.empty();
+        }
+        moduleName = module.getQualifiedName().toString();
+        if (!anyThat(moduleName, String::startsWith, "java.", "jdk.")) {
+          config.getLog().print(Kind.WARNING, this,
+              "Link for {0} NOT FOUND (not in Java platform)", element);
+          return Optional.empty();
+        }
+      }
+      return Optional.of(baseUri.resolve(moduleName + (moduleName.isEmpty() ? EMPTY : SLASH)
+          + packageName.replace(DOT, SLASH) + SLASH + pageName + FILE_EXTENSION__HTML));
+    }
+
+    private Optional<URI> resolveExternalLink(TypeElement type) {
+      PackageElement package_ = config.getEnv().getElementUtils().getPackageOf(type);
+      return resolveExternalLink(package_, type,
+          sqnd(type.getQualifiedName().toString(), package_.getQualifiedName().toString()));
+    }
+
+    private Optional<URI> resolveLocalLink(PackageElement package_, String localName) {
+      final String destinationDirectory = config.getOutputDirectory().toString();
+      final String packagePath = package_.getQualifiedName().toString().replace(DOT, SLASH);
+      final String htmlFileName = localName + FILE_EXTENSION__HTML;
+
+      Path file;
+      if (isRegularFile(file = Path.of(destinationDirectory, packagePath, htmlFileName)))
+        return Optional.of(file.toUri());
+
+      String moduleName = toElse(config.getEnv().getElementUtils().getModuleOf(package_),
+          $ -> $.getQualifiedName().toString(), EMPTY);
+      if (!moduleName.isEmpty() && isRegularFile(file = Path.of(destinationDirectory, moduleName,
+          packagePath, htmlFileName)))
+        return Optional.of(file.toUri());
+      else
+        return Optional.empty();
     }
   }
 
@@ -417,7 +670,7 @@ public class JadaConfig extends SystemConfig implements JadaObject {
     public void println(String x) {
       if (outputFileRegex == null) {
         //noinspection ConstantValue
-        if (config.getJada().getEnv() != null) {
+        if (config.getEnv() != null) {
           Path overviewOutputFile = null;
           try {
             overviewOutputFile = config.getOverviewOutputFile();
@@ -543,6 +796,20 @@ public class JadaConfig extends SystemConfig implements JadaObject {
   public static final String OPTION__INPUT_ENCODING =
       "-encoding";
   /**
+   * Online external link option.
+   *
+   * @see #resolveLink(TypeElement)
+   */
+  public static final String OPTION__LINK =
+      "-link";
+  /**
+   * Offline external link option.
+   *
+   * @see #resolveLink(TypeElement)
+   */
+  public static final String OPTION__LINK_OFFLINE =
+      "-linkoffline";
+  /**
    * {@link #getLogLevel() logLevel} option.
    */
   public static final String OPTION__LOG_LEVEL =
@@ -563,7 +830,7 @@ public class JadaConfig extends SystemConfig implements JadaObject {
   public static final String OPTION__QUIET =
       "-quiet";
   /**
-   * {@link #getResourceDirectories() resourceDirectories} option.
+   * {@linkplain #getResourceDirectories() Resource directory} option.
    */
   public static final String OPTION__RESOURCE_DIR =
       "--jada-dir";
@@ -577,13 +844,11 @@ public class JadaConfig extends SystemConfig implements JadaObject {
    */
   public static final String OPTION__SOURCE_PATH__L =
       "--source-path";
-
   /**
    * {@link #isVerbose() verbose} option.
    */
   public static final String OPTION__VERBOSE =
       "-verbose";
-
   /**
    * {@link #isWarningRejected() warningRejected} option.
    */
@@ -600,6 +865,8 @@ public class JadaConfig extends SystemConfig implements JadaObject {
   private boolean help;
   @SuppressWarnings("NotNullFieldNotInitialized")
   private Jada jada;
+  @SuppressWarnings("NotNullFieldNotInitialized")
+  private LinkManager linkManager;
   private @Nullable LogWriterInterceptor logInterceptor;
   @SuppressWarnings("NotNullFieldNotInitialized")
   private Map<String, JadaOperation<?>> operations;
@@ -619,6 +886,7 @@ public class JadaConfig extends SystemConfig implements JadaObject {
   protected JadaConfig() {
   }
 
+  @SuppressWarnings("this-escape")
   protected JadaConfig(Jada jada, Locale locale, Reporter reporter) {
     super(locale, reporter);
 
@@ -662,6 +930,8 @@ public class JadaConfig extends SystemConfig implements JadaObject {
       log.setWriter(writerKind, logInterceptor = new LogWriterInterceptor(log.getWriter(writerKind),
           this));
     }
+
+    linkManager = new LinkManager(this);
   }
 
   /**
@@ -869,7 +1139,7 @@ public class JadaConfig extends SystemConfig implements JadaObject {
    */
   public Path getOutputFile(String fileName, String packageName, @Nullable String moduleName) {
     try {
-      var fm = jada.getEnv().getJavaFileManager();
+      var fm = getEnv().getJavaFileManager();
 
       JavaFileManager.Location location = moduleName != null
           ? fm.getLocationForModule(DocumentationTool.Location.DOCUMENTATION_OUTPUT, moduleName)
@@ -1121,6 +1391,48 @@ public class JadaConfig extends SystemConfig implements JadaObject {
   }
 
   /**
+   * Resolves the link to the Javadoc of a package. {@jada.reuseDoc}
+   * <p>
+   * This resolution mechanism supports both local and external links; if the element is not found
+   * locally, it falls back to registered external links (see CLI options); in case of Java platform
+   * element, it falls back to implicit link resolution, to mimic automatic platform links
+   * introduced in JDK 16.
+   * </p>
+   * <p>
+   * CLI options: {@value #OPTION__LINK}, {@value #OPTION__LINK_OFFLINE}
+   * </p>
+   * {@jada.reuseDoc END}
+   */
+  public Optional<URI> resolveLink(PackageElement package_) {
+    return Stream.of(
+        FILENAME__PACKAGE_SUMMARY,
+        FILENAME__MODULE_SUMMARY)
+        .map($ -> linkManager.resolveLocalLink(package_, $))
+        .filter(Optional::isPresent).map(Optional::get).findFirst()
+        .or(() -> linkManager.resolveExternalLink(package_));
+  }
+
+  /**
+   * Resolves the link to the Javadoc of a type. {@jada.doc}
+   * <p>
+   * This resolution mechanism supports both local and external links; if the element is not found
+   * locally, it falls back to registered external links (see CLI options); in case of Java platform
+   * element, it falls back to implicit link resolution, to mimic automatic platform links
+   * introduced in JDK 16.
+   * </p>
+   * <p>
+   * CLI options: {@value #OPTION__LINK}, {@value #OPTION__LINK_OFFLINE}
+   * </p>
+   * {@jada.doc END}
+   */
+  public Optional<URI> resolveLink(TypeElement type) {
+    PackageElement package_ = getEnv().getElementUtils().getPackageOf(type);
+    return linkManager.resolveLocalLink(package_, sqnd(type.getQualifiedName().toString(),
+        package_.getQualifiedName().toString()))
+        .or(() -> linkManager.resolveExternalLink(type));
+  }
+
+  /**
    * Sets {@link #isDebug() debug}.
    */
   public JadaConfig setDebug(boolean value) {
@@ -1165,6 +1477,10 @@ public class JadaConfig extends SystemConfig implements JadaObject {
 
   void addExtension(JadaExtension e) {
     extensions.put(fqn(e), e);
+  }
+
+  void addExternalLink(String rawBaseUri, String rawListBaseUri) {
+    linkManager.register(rawBaseUri, rawListBaseUri);
   }
 
   void addInputDirectory(File e) {

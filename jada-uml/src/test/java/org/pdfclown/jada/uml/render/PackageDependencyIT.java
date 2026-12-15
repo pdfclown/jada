@@ -41,7 +41,7 @@ import static org.hamcrest.Matchers.not;
 import static org.pdfclown.common.util.Strings.EMPTY;
 import static org.pdfclown.jada.core.util.lang.Javadocs.FILENAME__PACKAGE_DEPS;
 import static org.pdfclown.jada.uml.UmlConfig.OPTION__EXCLUDED_PACKAGE_DEPENDENCIES;
-import static org.pdfclown.jada.uml.internal.util.io.Files.FILE_EXTENSION__PLANTUML;
+import static org.pdfclown.jada.uml.util.Plantumls.FILE_EXTENSION__PLANTUML;
 
 import org.junit.jupiter.api.Test;
 import org.pdfclown.jada.core.test.assertion.Assertions.JavadocAssertArgs;

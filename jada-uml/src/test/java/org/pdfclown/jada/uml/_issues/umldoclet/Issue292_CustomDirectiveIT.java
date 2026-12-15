@@ -41,7 +41,7 @@ import static org.pdfclown.jada.core.util.lang.Javadocs.FILENAME__PACKAGE_DEPS;
 import static org.pdfclown.jada.uml.UmlConfig.OPTION__PLANTUML_CUSTOM_DIRECTIVE;
 import static org.pdfclown.jada.uml.__test.Utils.filename;
 import static org.pdfclown.jada.uml.internal.Internals.FILENAME__PACKAGE;
-import static org.pdfclown.jada.uml.internal.util.io.Files.FILE_EXTENSION__PLANTUML;
+import static org.pdfclown.jada.uml.util.Plantumls.FILE_EXTENSION__PLANTUML;
 
 import org.junit.jupiter.api.Test;
 import org.pdfclown.jada.core.test.assertion.Assertions.JavadocAssertArgs;

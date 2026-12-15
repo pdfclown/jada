@@ -37,12 +37,17 @@ package org.pdfclown.jada.uml.render.model;
 
 import static java.util.Objects.requireNonNull;
 import static org.pdfclown.common.util.Chars.DOT;
+import static org.pdfclown.common.util.Chars.SLASH;
+import static org.pdfclown.common.util.Conditions.requireElement;
+import static org.pdfclown.common.util.Exceptions.missing;
 import static org.pdfclown.jada.core.util.lang.LangModels.MODULE__UNNAMED;
 import static org.pdfclown.jada.uml.util.Plantumls.normalNs;
 
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
+import javax.lang.model.element.PackageElement;
+import javax.lang.model.util.Elements;
 import org.jspecify.annotations.Nullable;
 import org.pdfclown.common.util.io.IndentWriter;
 
@@ -74,17 +79,26 @@ public class Namespace extends UmlNode {
   public Namespace(@Nullable UmlNode parent, String name, @Nullable String moduleName) {
     super(parent);
 
-    if (moduleName != null) {
-      moduleName = moduleName.trim();
-    } else {
-      moduleName = packageModuleNames.computeIfAbsent(name,
-          $k -> ModuleLayer.boot().modules().stream()
-              .filter($ -> $.getPackages().contains($k))
-              .findFirst().map(Module::getName).orElse(MODULE__UNNAMED));
-    }
-
     this.name = requireNonNull(name, "`name`").trim();
-    this.moduleName = requireNonNull(moduleName, "`moduleName`");
+    this.moduleName = moduleName != null ? moduleName.trim()
+        : packageModuleNames.computeIfAbsent(name,
+            $k -> ModuleLayer.boot().modules().stream()
+                .filter($ -> $.getPackages().contains($k))
+                .findFirst().map(Module::getName).orElse(MODULE__UNNAMED));
+  }
+
+  /**
+   * Gets the corresponding element.
+   */
+  public PackageElement asElement() {
+    Elements elements = getConfig().getEnv().getElementUtils();
+    var ret = moduleName.equals(MODULE__UNNAMED) ? elements.getPackageElement(name)
+        : elements.getPackageElement(requireElement(elements.getModuleElement(moduleName),
+            moduleName, "module"), name);
+    if (ret == null)
+      throw missing(moduleName + SLASH + name, "package");
+
+    return ret;
   }
 
   /**

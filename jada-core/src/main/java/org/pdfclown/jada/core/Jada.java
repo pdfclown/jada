@@ -48,6 +48,8 @@ import static org.pdfclown.jada.core.JadaConfig.OPTION__FILE_OPTIMIZATION_FILTER
 import static org.pdfclown.jada.core.JadaConfig.OPTION__HELP;
 import static org.pdfclown.jada.core.JadaConfig.OPTION__HELP_EXTRA;
 import static org.pdfclown.jada.core.JadaConfig.OPTION__INPUT_ENCODING;
+import static org.pdfclown.jada.core.JadaConfig.OPTION__LINK;
+import static org.pdfclown.jada.core.JadaConfig.OPTION__LINK_OFFLINE;
 import static org.pdfclown.jada.core.JadaConfig.OPTION__LOG_LEVEL;
 import static org.pdfclown.jada.core.JadaConfig.OPTION__OUTPUT_DIR;
 import static org.pdfclown.jada.core.JadaConfig.OPTION__OUTPUT_ENCODING;
@@ -618,15 +620,19 @@ public class Jada implements Doclet, JadaComponent {
               $args -> config.setHelp(true))
           .add(OPTION__QUIET, Option.Kind.OTHER, List.of(),
               $args -> config.setQuiet(true))
-          .add(OPTION__VERBOSE, Option.Kind.OTHER, List.of(),
-              $args -> config.setVerbose(true))
           .add(OPTION__REJECT_WARNINGS, Option.Kind.OTHER, List.of(),
               $args -> config.setWarningsRejected(true))
+          .add(OPTION__VERBOSE, Option.Kind.OTHER, List.of(),
+              $args -> config.setVerbose(true))
           /*
            * STANDARD-DOCLET-DERIVED OPTIONS
            */
           .add(OPTION__INPUT_ENCODING, List.of("<name>"),
               $args -> config.setInputEncoding($args.get(0)))
+          .add(OPTION__LINK, List.of("<url>"),
+              $args -> config.addExternalLink($args.get(0), $args.get(0)))
+          .add(OPTION__LINK_OFFLINE, List.of("<url1>", "<url2>"),
+              $args -> config.addExternalLink($args.get(0), $args.get(1)))
           .add(OPTION__OUTPUT_DIR, List.of("<directory>"),
               $args -> config.setOutputDirectory(Path.of($args.get(0))))
           .add(OPTION__OUTPUT_ENCODING, List.of("<name>"),
@@ -692,12 +698,13 @@ public class Jada implements Doclet, JadaComponent {
               $args -> {
                 var dirValue = $args.get(0);
                 Resource dir = parseResource(dirValue);
-                if (!dir.exists())
-                  throw wrongArg("args[0]", dirValue, "Resource directory NOT FOUND");
-                else if (!(dir instanceof PathResource))
-                  throw wrongArg("args[0]", dirValue, "Resource directory INVALID");
+                if (!(dir instanceof PathResource pathResource))
+                  throw wrongArg("args[0]", dirValue, "resource directory MUST be a "
+                      + "filesystem path or a classpath name");
+                else if (!dir.exists())
+                  throw wrongArg("args[0]", dirValue, "resource directory NOT FOUND");
 
-                config.addResourceDirectory(((PathResource) dir).getPath());
+                config.addResourceDirectory(pathResource.getPath());
               })
           .build();
     }

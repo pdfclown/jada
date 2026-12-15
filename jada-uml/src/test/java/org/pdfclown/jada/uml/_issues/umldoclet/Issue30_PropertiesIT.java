@@ -41,7 +41,7 @@ import static org.hamcrest.Matchers.either;
 import static org.hamcrest.Matchers.not;
 import static org.pdfclown.common.util.Objects.sqnd;
 import static org.pdfclown.jada.uml.internal.Internals.FILENAME__PACKAGE;
-import static org.pdfclown.jada.uml.internal.util.io.Files.FILE_EXTENSION__PLANTUML;
+import static org.pdfclown.jada.uml.util.Plantumls.FILE_EXTENSION__PLANTUML;
 import static org.pdfclown.jada.uml.util.Plantumls.PUML_REF__ASSOCIATES;
 import static org.pdfclown.jada.uml.util.Plantumls.puml;
 import static org.pdfclown.jada.uml.util.Plantumls.pumlNsFqn;

@@ -54,6 +54,13 @@ public final class Objects {
   }
 
   /**
+   * Gets the simply qualified class name from a fully qualified one.
+   */
+  public static String sqnd(String fqn, String packageName) {
+    return packageName.isEmpty() ? fqn : fqn.substring(packageName.length() + 1);
+  }
+
+  /**
    * Types available in Jada doclet classpath.
    *
    * @implNote For the sake of efficiency, system types are excluded from the classpath search.

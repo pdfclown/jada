@@ -45,13 +45,9 @@ import org.pdfclown.jada.uml.UmlExtension;
  * @author Stefano Chizzolini (adaptation and redesign for Jada)
  */
 public enum UmlMessage implements Message {
-  CANNOT_READ_ELEMENT_LIST,
-  CANNOT_READ_PACKAGE_LIST,
-  ELEMENT_LIST_HTML_IGNORED,
   GENERATING_FILE,
   PACKAGE_DEPENDENCY_CYCLES,
   PACKAGE_VISITED_BUT_UNDOCUMENTED,
-  SKIPPING_INVALID_PACKAGE_NAME,
   UNKNOWN_VISIBILITY;
 
   @Override

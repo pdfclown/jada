@@ -40,7 +40,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.pdfclown.common.util.io.Files.FILE_EXTENSION__HTML;
 import static org.pdfclown.jada.core.util.lang.Javadocs.FILENAME__PACKAGE_DEPS;
 import static org.pdfclown.jada.core.util.lang.Javadocs.FILENAME__PACKAGE_SUMMARY;
-import static org.pdfclown.jada.uml.internal.util.io.Files.FILE_EXTENSION__PLANTUML;
+import static org.pdfclown.jada.uml.util.Plantumls.FILE_EXTENSION__PLANTUML;
 import static org.pdfclown.jada.uml.util.Plantumls.PUML_REF__ASSOCIATES;
 import static org.pdfclown.jada.uml.util.Plantumls.puml;
 
@@ -54,7 +54,6 @@ import org.pdfclown.jada.core.test.assertion.Assertions.JavadocAssertArgs.ArgGro
 import org.pdfclown.jada.uml.UmlExtension;
 import org.pdfclown.jada.uml.__test.BaseIT;
 import org.pdfclown.jada.uml.internal.util.io.DelegateWriter;
-import org.pdfclown.jada.uml.internal.util.io.Files;
 import org.pdfclown.jada.uml.proc.PageProcessor;
 import org.pdfclown.jada.uml.render.UmlFactory;
 import org.pdfclown.jada.uml.render.model.UmlNode;
@@ -70,8 +69,7 @@ public class Issue164_PackageDependenciesIT extends BaseIT {
         PageProcessor.class.getPackageName(),
         UmlFactory.class.getPackageName(),
         DelegateWriter.class.getPackageName(),
-        UmlNode.class.getPackageName(),
-        Files.class.getPackageName()));
+        UmlNode.class.getPackageName()));
 
     singleRun();
   }

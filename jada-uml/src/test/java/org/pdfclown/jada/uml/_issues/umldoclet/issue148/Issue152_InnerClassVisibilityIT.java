@@ -45,7 +45,7 @@ import static org.pdfclown.common.util.io.Files.FILE_EXTENSION__HTML;
 import static org.pdfclown.common.util.io.Files.FILE_EXTENSION__SVG;
 import static org.pdfclown.jada.uml.__test.Utils.filename;
 import static org.pdfclown.jada.uml.internal.Internals.FILENAME__PACKAGE;
-import static org.pdfclown.jada.uml.internal.util.io.Files.FILE_EXTENSION__PLANTUML;
+import static org.pdfclown.jada.uml.util.Plantumls.FILE_EXTENSION__PLANTUML;
 
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;

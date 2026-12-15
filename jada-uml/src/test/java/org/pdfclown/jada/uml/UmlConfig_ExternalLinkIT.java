@@ -45,7 +45,7 @@ import static org.pdfclown.jada.core.util.lang.Javadocs.FILENAME__PACKAGE_LIST;
 import static org.pdfclown.jada.core.util.lang.Javadocs.FILENAME__PACKAGE_SUMMARY;
 import static org.pdfclown.jada.uml.__test.Utils.writeText;
 import static org.pdfclown.jada.uml.internal.Internals.FILENAME__PACKAGE;
-import static org.pdfclown.jada.uml.internal.util.io.Files.FILE_EXTENSION__PLANTUML;
+import static org.pdfclown.jada.uml.util.Plantumls.FILE_EXTENSION__PLANTUML;
 
 import java.io.IOException;
 import java.io.Serializable;
@@ -106,7 +106,7 @@ public class UmlConfig_ExternalLinkIT extends BaseIT {
     String puml = outputContent(getEnv().outputName(FILENAME__PACKAGE + FILE_EXTENSION__PLANTUML));
 
     assertThat(puml, stringContainsInOrder(asList("interface", "Serializable",
-        "[[https://docs.oracle.com/javase/9/docs/api/java/io/Serializable.html?is-external=true"
+        "[[https://docs.oracle.com/javase/9/docs/api/java/io/Serializable.html"
             + "{Serializable}]]")));
   }
 
@@ -118,7 +118,7 @@ public class UmlConfig_ExternalLinkIT extends BaseIT {
     String puml = outputContent(getEnv().outputName(FILENAME__PACKAGE + FILE_EXTENSION__PLANTUML));
 
     assertThat(puml, stringContainsInOrder(asList("interface", "Serializable",
-        "[[https://docs.oracle.com/javase/9/docs/api/java/io/Serializable.html?is-external=true"
+        "[[https://docs.oracle.com/javase/9/docs/api/java/io/Serializable.html"
             + "{Serializable}]]")));
   }
 

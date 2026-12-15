@@ -21,7 +21,7 @@
  * Subpackages:
  * </p>
  * <ul>
- * <li>{@code util}: from {@code org.pdfclown.common.util} (pdfclown-common-util project)</li>
+ * <li>{@code util}: from {@code org.pdfclown.common.util} (org.pdfclown:pdfclown-common-util)</li>
  * </ul>
  *
  * @author Stefano Chizzolini

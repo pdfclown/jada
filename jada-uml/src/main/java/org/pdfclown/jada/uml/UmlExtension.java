@@ -64,7 +64,7 @@ import static org.pdfclown.jada.uml.UmlConfig.OPTION__PLANTUML_SERVER_TIMEOUT;
 import static org.pdfclown.jada.uml.UmlConfig.OPTION__PLANTUML_SERVER_URL;
 import static org.pdfclown.jada.uml.UmlConfig.OPTION__PROPERTIES_FLATTENED;
 import static org.pdfclown.jada.uml.UmlConfig.OPTION__STATIC_FIELDS_MAX_COUNT;
-import static org.pdfclown.jada.uml.internal.util.io.Files.FILE_EXTENSION__PLANTUML;
+import static org.pdfclown.jada.uml.util.Plantumls.FILE_EXTENSION__PLANTUML;
 
 import java.util.Arrays;
 import java.util.List;
@@ -88,7 +88,6 @@ import org.pdfclown.jada.core.JadaOptions;
 import org.pdfclown.jada.core.event.MainProcessEvent;
 import org.pdfclown.jada.core.event.PostProcessEvent;
 import org.pdfclown.jada.core.proc.JadaFileProcess;
-import org.pdfclown.jada.uml.UmlConfig.ExternalLink;
 import org.pdfclown.jada.uml.UmlConfig.ImageConfig;
 import org.pdfclown.jada.uml.UmlConfig.ImageConfig.Format;
 import org.pdfclown.jada.uml.internal.UmlMessage;
@@ -152,15 +151,6 @@ public class UmlExtension extends JadaExtension {
             $args -> extConfig.showMembers("public"))
         .add("--show-members", Option.Kind.OTHER, List.of("<visibility>"),
             $args -> extConfig.showMembers($args.get(0)))
-        /*
-         * STANDARD-DOCLET-DERIVED OPTIONS
-         */
-        .add("-link", List.of("<url>"),
-            $args -> extConfig.getExternalLinks().add(
-                new ExternalLink(extConfig, $args.get(0), $args.get(0))))
-        .add("-linkoffline", List.of("<url1>", "<url2>"),
-            $args -> extConfig.getExternalLinks().add(
-                new ExternalLink(extConfig, $args.get(0), $args.get(1))))
         /*
          * EXTENSION-SPECIFIC OPTIONS
          */

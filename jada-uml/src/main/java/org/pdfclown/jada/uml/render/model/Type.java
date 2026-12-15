@@ -37,12 +37,17 @@ package org.pdfclown.jada.uml.render.model;
 
 import static java.util.Objects.requireNonNull;
 import static org.pdfclown.common.util.Chars.DOT;
+import static org.pdfclown.common.util.Chars.SLASH;
 import static org.pdfclown.common.util.Chars.SPACE;
 import static org.pdfclown.common.util.Chars.UNDERSCORE;
+import static org.pdfclown.common.util.Exceptions.missing;
 import static org.pdfclown.common.util.Strings.lcase;
 
 import java.io.IOException;
 import java.util.Collection;
+import javax.lang.model.element.ModuleElement;
+import javax.lang.model.element.TypeElement;
+import javax.lang.model.util.Elements;
 import org.jspecify.annotations.Nullable;
 import org.pdfclown.common.util.annot.MonotonicNonNull;
 import org.pdfclown.common.util.io.IndentWriter;
@@ -105,6 +110,27 @@ public class Type extends UmlNode {
     if (children != null) {
       children.forEach(this::addChild);
     }
+  }
+
+  /**
+   * Gets the corresponding element.
+   */
+  public TypeElement asElement() {
+    Elements elements = getConfig().getEnv().getElementUtils();
+    ModuleElement module = elements.getModuleElement(getModuleName());
+    if (module == null)
+      throw missing(getModuleName(), "module");
+
+    var ret = elements.getTypeElement(module, name.getQualifiedName());
+    if (ret == null || !module.equals(
+        elements.getModuleOf(ret) /*
+                                   * Ensures the type is resolved exactly to the expected module
+                                   * (the resolution includes types belonging to other modules
+                                   * visible from the given one)
+                                   */))
+      throw missing(module.getQualifiedName().toString() + SLASH + name.getQualifiedName(), "type");
+
+    return ret;
   }
 
   /*

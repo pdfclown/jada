@@ -60,6 +60,8 @@ public final class Plantumls {
     }
   }
 
+  public static final String FILE_EXTENSION__PLANTUML = ".puml";
+
   /**
    * Empty-namespace representation.
    * <p>

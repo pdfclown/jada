@@ -42,7 +42,7 @@ import static org.pdfclown.common.build.test.assertion.Matchers.containsPattern;
 import static org.pdfclown.jada.core.JadaConfig.OPTION__HELP;
 import static org.pdfclown.jada.core.system.MessageManager.MISSING_KEY_PLACEHOLDER_PREFIX;
 import static org.pdfclown.jada.uml.__test.Utils.filename;
-import static org.pdfclown.jada.uml.internal.util.io.Files.FILE_EXTENSION__PLANTUML;
+import static org.pdfclown.jada.uml.util.Plantumls.FILE_EXTENSION__PLANTUML;
 
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;

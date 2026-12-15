@@ -36,48 +36,22 @@
  */
 package org.pdfclown.jada.uml;
 
-import static java.nio.charset.StandardCharsets.UTF_8;
-import static java.nio.file.Files.exists;
 import static java.util.Collections.unmodifiableList;
-import static java.util.Collections.unmodifiableMap;
 import static java.util.Collections.unmodifiableSet;
-import static java.util.Objects.requireNonNull;
-import static org.pdfclown.common.util.Chars.DOT;
-import static org.pdfclown.common.util.Chars.SLASH;
 import static org.pdfclown.common.util.Chars.SPACE;
 import static org.pdfclown.common.util.Exceptions.wrongArg;
-import static org.pdfclown.common.util.Objects.nonNull;
-import static org.pdfclown.common.util.Strings.EMPTY;
-import static org.pdfclown.common.util.io.Files.FILE_EXTENSION__HTML;
 import static org.pdfclown.common.util.io.Files.FILE_EXTENSION__PNG;
 import static org.pdfclown.common.util.io.Files.FILE_EXTENSION__SVG;
-import static org.pdfclown.jada.core.util.lang.Javadocs.FILENAME__ELEMENT_LIST;
-import static org.pdfclown.jada.core.util.lang.Javadocs.FILENAME__PACKAGE_LIST;
-import static org.pdfclown.jada.uml.internal.util.io.Files.openReaderTo;
-import static org.pdfclown.jada.uml.internal.util.net.Uris.addHttpParam;
-import static org.pdfclown.jada.uml.internal.util.net.Uris.addPathComponent;
 
-import java.io.BufferedReader;
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.EnumSet;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
-import java.util.function.Predicate;
-import java.util.function.Supplier;
-import java.util.regex.Pattern;
 import javax.tools.Diagnostic.Kind;
 import org.jspecify.annotations.Nullable;
-import org.pdfclown.common.util.annot.MonotonicNonNull;
 import org.pdfclown.common.util.annot.ReadOnly;
-import org.pdfclown.common.util.annot.Unmodifiable;
 import org.pdfclown.jada.core.JadaExtConfig;
 import org.pdfclown.jada.uml.internal.UmlMessage;
 
@@ -365,168 +339,6 @@ public class UmlConfig extends JadaExtConfig {
     PUBLIC
   }
 
-  // SourceName: nl.talsmasoftware.umldoclet.javadoc.ExternalLink
-  /**
-   * Processes {@code -link} and {@code -linkoffline} Javadoc options and contains functionality to
-   * read a set of externally documented packages.
-   * <p>
-   * Since the {@code -link} option only has a single URI parameter, this uri must be used as both
-   * {@code docUri} and {@code packageListUri}.
-   * </p>
-   *
-   * @author Sjoerd Talsma (original implementation)
-   * @author Stefano Chizzolini (adaptation and redesign for Jada)
-   */
-  static final class ExternalLink {
-    // SourceName: nl.talsmasoftware.umldoclet.javadoc.PackagenameValidator
-    /**
-     * Java package name validator.
-     *
-     * @author Sjoerd Talsma (original implementation)
-     * @author Stefano Chizzolini (adaptation and redesign for Jada)
-     */
-    static class PackageNameValidator implements Predicate<@Nullable String> {
-      // SourceName: PACKAGENAME_PATTERN
-      private static final Pattern PATTERN__PACKAGE_NAME = Pattern.compile(
-          "([a-zA-Z_]+(\\.[a-zA-Z_]+)*)?");
-
-      /**
-       * Gets whether the value is a valid java package name.
-       */
-      @Override
-      public boolean test(@Nullable String value) {
-        return value != null && PATTERN__PACKAGE_NAME.matcher(value).matches();
-      }
-    }
-
-    private static final PackageNameValidator PACKAGENAME_VALIDATOR = new PackageNameValidator();
-
-    // SourceName: createUri
-    private static URI uri(String uri) {
-      try {
-        return new URI(uri);
-      } catch (URISyntaxException ex) {
-        var file = Path.of(uri);
-        if (exists(file))
-          return file.toUri();
-
-        throw wrongArg("uri", uri, null, ex);
-      }
-    }
-
-    private final URI baseUri;
-    private final UmlConfig config;
-    private final URI docUri;
-    private @MonotonicNonNull @Nullable Map<String, Set<String>> modules;
-    private final Map<String, URI> packageUriCache = new HashMap<>();
-
-    ExternalLink(UmlConfig config, String apidoc, String packageList) {
-      this.config = requireNonNull(config, "`config`");
-      this.docUri = uri(requireNonNull(apidoc, "`apidoc`"));
-      this.baseUri = uri(requireNonNull(packageList, "`packageList`"));
-    }
-
-    Optional<URI> resolveType(String packageName, String typeName) {
-      return getModules().entrySet().stream()
-          .filter($ -> $.getValue().contains(packageName))
-          .findFirst()
-          .map($ -> cached(packageName, () -> findPackageUri($.getKey(), packageName)))
-          .map($ -> addPathComponent($, typeName + FILE_EXTENSION__HTML))
-          .map($ -> addHttpParam($, "is-external", "true"));
-    }
-
-    // SourceName: makeAbsolute
-    private URI asAbsolute(URI uri) {
-      return uri.isAbsolute() ? uri
-          : config.getConfig().getOutputDirectory().resolve(uri.toASCIIString()).toUri()
-              .normalize();
-    }
-
-    private URI cached(String packageName, Supplier<URI> uri) {
-      synchronized (packageUriCache) {
-        if (!packageUriCache.containsKey(packageName)) {
-          packageUriCache.put(packageName, uri.get());
-        }
-      }
-      return packageUriCache.get(packageName);
-    }
-
-    private URI findPackageUri(String moduleName, String packageName) {
-      String packagePath = packageName.replace(DOT, SLASH);
-      if (!moduleName.isEmpty()) {
-        packagePath = moduleName + SLASH + packagePath;
-      }
-      return nonNull(addPathComponent(asAbsolute(docUri), packagePath));
-    }
-
-    // SourceName: modules
-    private @Unmodifiable Map<String, Set<String>> getModules() {
-      if (modules == null) {
-        synchronized (this) {
-          var modules = readModules();
-          this.modules = !modules.isEmpty() ? modules : Map.of(EMPTY, readPackages());
-        }
-      }
-      return modules;
-    }
-
-    // SourceName: tryReadModules
-    private @Unmodifiable Map<String, Set<String>> readModules() {
-      final URI elementListUri = nonNull(addPathComponent(baseUri, FILENAME__ELEMENT_LIST));
-      final var modules = new LinkedHashMap<String, Set<String>>();
-      try (var reader = new BufferedReader(openReaderTo(config.getConfig().getOutputDirectory(),
-          elementListUri, UTF_8))) {
-        String module = EMPTY /* Defaults to unnamed module */;
-        String line;
-        while ((line = reader.readLine()) != null) {
-          line = line.trim();
-          if (module.isEmpty() && line.contains("<")) {
-            config.getLog().print(Kind.OTHER, this, UmlMessage.ELEMENT_LIST_HTML_IGNORED,
-                elementListUri);
-
-            return Map.of();
-          } else if (line.startsWith("module:")) {
-            module = line.substring("module:".length()).trim();
-          } else if (PACKAGENAME_VALIDATOR.test(line)) {
-            if (!modules.containsKey(module)) {
-              modules.put(module, new LinkedHashSet<>());
-            }
-            modules.get(module).add(line);
-          } else {
-            config.getLog().print(Kind.OTHER, this, UmlMessage.SKIPPING_INVALID_PACKAGE_NAME,
-                module, line);
-          }
-        }
-      } catch (Exception ex) {
-        config.getLog().print(Kind.WARNING, this, UmlMessage.CANNOT_READ_ELEMENT_LIST,
-            elementListUri, ex);
-      }
-      return modules.isEmpty() ? Map.of() : unmodifiableMap(modules);
-    }
-
-    // SourceName: tryReadPackages
-    private @ReadOnly Set<String> readPackages() {
-      final URI packageListUri = nonNull(addPathComponent(baseUri, FILENAME__PACKAGE_LIST));
-      final var packages = new LinkedHashSet<String>();
-      try {
-        try (var reader = new BufferedReader(openReaderTo(config.getConfig().getOutputDirectory(),
-            packageListUri, UTF_8))) {
-          String line;
-          while ((line = reader.readLine()) != null) {
-            line = line.trim();
-            if (PACKAGENAME_VALIDATOR.test(line)) {
-              packages.add(line);
-            }
-          }
-        }
-      } catch (Exception ex) {
-        config.getLog().print(Kind.WARNING, this, UmlMessage.CANNOT_READ_PACKAGE_LIST,
-            packageListUri, ex);
-      }
-      return packages.isEmpty() ? Set.of() : unmodifiableSet(packages);
-    }
-  }
-
   /**
    * {@link #isCyclicPackageDependenciesChecked() cyclicPackageDependenciesChecked} option.
    */
@@ -603,7 +415,6 @@ public class UmlConfig extends JadaExtConfig {
   // SourceName: excludedReferences
   private final List<String> excludedTypeReferences =
       new ArrayList<>(EXCLUDED_TYPE_REFERENCES__DEFAULT);
-  private final List<ExternalLink> externalLinks = new ArrayList<>();
   private final FieldConfig fieldConfig = new FieldConfig();
   // SourceName: images
   private final ImageConfig imageConfig = new ImageConfig();
@@ -778,25 +589,6 @@ public class UmlConfig extends JadaExtConfig {
    */
   public boolean isEmptyDiagramRendered() {
     return emptyDiagramRendered;
-  }
-
-  /**
-   * Resolves an external link to the type.
-   *
-   * @param packageName
-   *          The package of the type.
-   * @param type
-   *          The type name within the package.
-   */
-  public Optional<URI> resolveExternalLinkToType(String packageName, String type) {
-    return externalLinks.stream()
-        .map($ -> $.resolveType(packageName, type))
-        .filter(Optional::isPresent).map(Optional::get)
-        .findFirst();
-  }
-
-  List<ExternalLink> getExternalLinks() {
-    return externalLinks;
   }
 
   void onMainProcess() {

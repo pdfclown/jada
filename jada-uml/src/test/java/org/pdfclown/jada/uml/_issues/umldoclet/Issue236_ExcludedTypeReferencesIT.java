@@ -40,7 +40,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.pdfclown.common.util.Objects.fqnd;
 import static org.pdfclown.jada.uml.UmlConfig.OPTION__EXCLUDED_TYPE_REFERENCES;
 import static org.pdfclown.jada.uml.__test.Utils.filename;
-import static org.pdfclown.jada.uml.internal.util.io.Files.FILE_EXTENSION__PLANTUML;
+import static org.pdfclown.jada.uml.util.Plantumls.FILE_EXTENSION__PLANTUML;
 import static org.pdfclown.jada.uml.util.Plantumls.PUML_REF__EXTENDED_BY;
 import static org.pdfclown.jada.uml.util.Plantumls.puml;
 

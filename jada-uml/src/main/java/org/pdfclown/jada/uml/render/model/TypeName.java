@@ -41,6 +41,7 @@ import static org.pdfclown.common.util.Chars.DOT;
 import static org.pdfclown.common.util.Exceptions.runtime;
 import static org.pdfclown.common.util.Objects.nonNull;
 import static org.pdfclown.common.util.Objects.textLiteral;
+import static org.pdfclown.jada.core.util.Objects.sqnd;
 
 import java.io.IOException;
 import org.jspecify.annotations.Nullable;
@@ -185,8 +186,7 @@ public class TypeName {
    * </p>
    */
   public String getEnclosedName() {
-    return packageName.isEmpty() ? qualifiedName
-        : qualifiedName.substring(getPackageName().length() + 1);
+    return sqnd(qualifiedName, packageName);
   }
 
   public TypeName[] getGenerics() {

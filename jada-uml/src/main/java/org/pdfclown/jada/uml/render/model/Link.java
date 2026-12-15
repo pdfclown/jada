@@ -35,24 +35,17 @@
  */
 package org.pdfclown.jada.uml.render.model;
 
-import static java.nio.file.Files.isRegularFile;
 import static org.pdfclown.common.util.Chars.CURLY_BRACE_CLOSE;
 import static org.pdfclown.common.util.Chars.CURLY_BRACE_OPEN;
-import static org.pdfclown.common.util.Chars.DOT;
-import static org.pdfclown.common.util.io.Files.FILE_EXTENSION__HTML;
 import static org.pdfclown.common.util.io.Files.relativize;
 import static org.pdfclown.common.util.net.Uris.SCHEME__FILE;
-import static org.pdfclown.jada.core.util.lang.Javadocs.FILENAME__MODULE_SUMMARY;
-import static org.pdfclown.jada.core.util.lang.Javadocs.FILENAME__PACKAGE_SUMMARY;
 
-import java.io.File;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.pdfclown.common.util.io.IndentWriter;
 
@@ -70,31 +63,18 @@ public class Link extends UmlNode {
    * Creates a link for the given package.
    */
   public static Link forPackage(Namespace namespace) {
-    final String destinationDirectory =
-        namespace.getConfig().getConfig().getOutputDirectory().toString();
-    final String moduleName = namespace.getModuleName();
-    final String packageName = namespace.getName();
-    Optional<URI> target = Stream.of(FILENAME__PACKAGE_SUMMARY, FILENAME__MODULE_SUMMARY)
-        .map(name -> relativeHtmlFile(destinationDirectory, moduleName, packageName, name))
-        .filter(Optional::isPresent).map(Optional::get)
-        .findFirst()
-        .or(() -> namespace.getConfig().resolveExternalLinkToType(packageName,
-            FILENAME__PACKAGE_SUMMARY));
-    return new Link(namespace, target.orElse(null), namespace.getName());
+    return new Link(namespace,
+        namespace.getConfig().getConfig().resolveLink(namespace.asElement()).orElse(null),
+        namespace.getName());
   }
 
   /**
    * Creates a link for the given type.
    */
   public static Link forType(Type type) {
-    final String destinationDirectory = type.getConfig().getConfig().getOutputDirectory()
-        .toString();
-    final String packageName = type.getPackageName();
-    final String packageLocalName = type.getPackageLocalName();
-    Optional<URI> target = relativeHtmlFile(destinationDirectory, type.getModuleName(),
-        packageName, packageLocalName)
-            .or(() -> type.getConfig().resolveExternalLinkToType(packageName, packageLocalName));
-    return new Link(type, target.orElse(null), type.getName().getEnclosedName());
+    return new Link(type,
+        type.getConfig().getConfig().resolveLink(type.asElement()).orElse(null),
+        type.getName().getEnclosedName());
   }
 
   // SourceName: linkFrom
@@ -116,25 +96,6 @@ public class Link extends UmlNode {
       BASE_DIRECTORY.set(value);
     }
     return true;
-  }
-
-  /**
-   * @implNote Contrary to upstream implementation, {@code moduleName} cannot be {@code null} (empty
-   *           corresponds to unnamed module).
-   */
-  private static Optional<URI> relativeHtmlFile(String destinationDirectory, String moduleName,
-      String packageName, String nameInPackage) {
-    final String packagePath = packageName.replace(DOT, File.separatorChar);
-    final String htmlFileName = nameInPackage + FILE_EXTENSION__HTML;
-
-    Path file;
-    if (isRegularFile(file = Path.of(destinationDirectory, packagePath, htmlFileName)))
-      return Optional.of(file.toUri());
-    else if (!moduleName.isEmpty() && isRegularFile(file = Path.of(destinationDirectory, moduleName,
-        packagePath, htmlFileName)))
-      return Optional.of(file.toUri());
-
-    return Optional.empty();
   }
 
   private final @Nullable URI target;

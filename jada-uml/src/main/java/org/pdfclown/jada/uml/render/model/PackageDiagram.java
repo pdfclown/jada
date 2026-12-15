@@ -38,7 +38,7 @@ package org.pdfclown.jada.uml.render.model;
 import static java.util.Objects.requireNonNull;
 import static org.pdfclown.common.util.Chars.DOT;
 import static org.pdfclown.jada.uml.internal.Internals.FILENAME__PACKAGE;
-import static org.pdfclown.jada.uml.internal.util.io.Files.FILE_EXTENSION__PLANTUML;
+import static org.pdfclown.jada.uml.util.Plantumls.FILE_EXTENSION__PLANTUML;
 import static org.pdfclown.jada.uml.util.Plantumls.PUML_NS_SEPARATOR;
 
 import java.io.File;

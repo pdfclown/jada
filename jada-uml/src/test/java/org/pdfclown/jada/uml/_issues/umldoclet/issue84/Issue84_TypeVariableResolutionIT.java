@@ -38,7 +38,7 @@ package org.pdfclown.jada.uml._issues.umldoclet.issue84;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.stringContainsInOrder;
 import static org.pdfclown.jada.uml.__test.Utils.filename;
-import static org.pdfclown.jada.uml.internal.util.io.Files.FILE_EXTENSION__PLANTUML;
+import static org.pdfclown.jada.uml.util.Plantumls.FILE_EXTENSION__PLANTUML;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;

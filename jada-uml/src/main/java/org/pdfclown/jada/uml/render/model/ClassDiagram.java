@@ -36,7 +36,7 @@
 package org.pdfclown.jada.uml.render.model;
 
 import static org.pdfclown.common.util.Chars.DOT;
-import static org.pdfclown.jada.uml.internal.util.io.Files.FILE_EXTENSION__PLANTUML;
+import static org.pdfclown.jada.uml.util.Plantumls.FILE_EXTENSION__PLANTUML;
 
 import java.io.File;
 import java.io.IOException;
