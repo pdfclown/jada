@@ -22,6 +22,7 @@ import static org.pdfclown.common.util.Chars.ANGLE_BRACKET_OPEN;
 import static org.pdfclown.common.util.Chars.BACKSLASH;
 import static org.pdfclown.common.util.Chars.DOT;
 import static org.pdfclown.common.util.Chars.SLASH;
+import static org.pdfclown.common.util.Chars.UNDERSCORE;
 import static org.pdfclown.common.util.Exceptions.runtime;
 import static org.pdfclown.common.util.Exceptions.unexpected;
 import static org.pdfclown.common.util.Exceptions.wrongArg;
@@ -31,6 +32,7 @@ import static org.pdfclown.common.util.Objects.fqn;
 import static org.pdfclown.common.util.Objects.textLiteral;
 import static org.pdfclown.common.util.Strings.EMPTY;
 import static org.pdfclown.common.util.Strings.S;
+import static org.pdfclown.common.util.Strings.lcase;
 import static org.pdfclown.common.util.function.Functions.to;
 import static org.pdfclown.common.util.function.Functions.toElse;
 import static org.pdfclown.common.util.function.Functions.toOrNull;
@@ -82,6 +84,7 @@ import jdk.javadoc.doclet.Doclet;
 import jdk.javadoc.doclet.Reporter;
 import jdk.javadoc.doclet.Taglet;
 import org.jspecify.annotations.Nullable;
+import org.pdfclown.common.util.XtEnum;
 import org.pdfclown.common.util.annot.MonotonicNonNull;
 import org.pdfclown.common.util.annot.ReadOnly;
 import org.pdfclown.common.util.io.Resource;
@@ -164,6 +167,36 @@ public class JadaConfig extends SystemConfig implements JadaObject {
     @Override
     public String toString() {
       return target.toString();
+    }
+  }
+
+  /**
+   * Where to display external Javadoc links.
+   *
+   * @author Stefano Chizzolini
+   * @see <a href=
+   *      "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/a#target"><code>target</code>
+   *      HTML attribute</a>
+   */
+  public enum ExternalLinkTarget implements XtEnum<String> {
+    /**
+     * New graphics context (tab or window).
+     */
+    BLANK,
+    /**
+     * Current browsing context.
+     */
+    SELF,
+    /**
+     * Topmost browsing context in the same graphics context.
+     */
+    TOP;
+
+    private final String code = S + UNDERSCORE + lcase(name());
+
+    @Override
+    public String getCode() {
+      return code;
     }
   }
 
@@ -776,6 +809,11 @@ public class JadaConfig extends SystemConfig implements JadaObject {
   public static final String OPTION__DOCLET_EXTENSIONS =
       "--jada-exts";
   /**
+   * {@link #getExternalLinkTarget() externalLinkTarget} option.
+   */
+  public static final String OPTION__EXTERNAL_LINK_TARGET =
+      "--jada-external-link-target";
+  /**
    * {@link #getFileOptimizationFilter() fileOptimizationFilter} option.
    */
   public static final String OPTION__FILE_OPTIMIZATION_FILTER =
@@ -849,18 +887,19 @@ public class JadaConfig extends SystemConfig implements JadaObject {
    */
   public static final String OPTION__VERBOSE =
       "-verbose";
+
   /**
    * {@link #isWarningRejected() warningRejected} option.
    */
   static final String OPTION__REJECT_WARNINGS =
       "-Xwerror";
-
   @SuppressWarnings("NotNullFieldNotInitialized")
   private List<Attachment> attachments;
   private @Nullable Path currentOutputFile;
   private boolean debug;
   @SuppressWarnings("NotNullFieldNotInitialized")
   private Map<String, JadaExtension> extensions;
+  private ExternalLinkTarget externalLinkTarget = ExternalLinkTarget.TOP;
   private final FileInclusionFilter fileOptimizationFilter = new FileInclusionFilter();
   private boolean help;
   @SuppressWarnings("NotNullFieldNotInitialized")
@@ -877,6 +916,7 @@ public class JadaConfig extends SystemConfig implements JadaObject {
   private List<Path> resourceDirectories;
   @SuppressWarnings("NotNullFieldNotInitialized")
   private Map<String, Taglet> taglets;
+
   private boolean warningRejected;
 
   /**
@@ -1050,6 +1090,24 @@ public class JadaConfig extends SystemConfig implements JadaObject {
    */
   public @ReadOnly Map<String, JadaExtension> getExtensions() {
     return unmodifiableMap(extensions);
+  }
+
+  /**
+   * Where to display external Javadoc links.
+   * <p>
+   * The default behavior ensures that external links are not accidentally opened in nested frames,
+   * as it may still happen in modern Javadoc (despite classic frame support was dropped in JDK 13)
+   * when hosting services wrap Javadoc static pages into their own frames.
+   * </p>
+   * <p>
+   * CLI option: {@value #OPTION__EXTERNAL_LINK_TARGET}
+   * </p>
+   * <p>
+   * Default: {@link ExternalLinkTarget#TOP}
+   * </p>
+   */
+  public ExternalLinkTarget getExternalLinkTarget() {
+    return externalLinkTarget;
   }
 
   /**
@@ -1520,6 +1578,13 @@ public class JadaConfig extends SystemConfig implements JadaObject {
 
   boolean removeExtension(JadaExtension e) {
     return extensions.remove(fqn(e)) != null;
+  }
+
+  /**
+   * Sets {@link #getExternalLinkTarget() externalLinkTarget}.
+   */
+  void setExternalLinkTarget(ExternalLinkTarget value) {
+    externalLinkTarget = requireNonNull(value);
   }
 
   /**

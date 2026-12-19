@@ -44,6 +44,7 @@ import static org.pdfclown.common.util.system.Clis.parseResource;
 import static org.pdfclown.jada.core.JadaConfig.OPTION__BASE_DOCLET;
 import static org.pdfclown.jada.core.JadaConfig.OPTION__DEBUG;
 import static org.pdfclown.jada.core.JadaConfig.OPTION__DOCLET_EXTENSIONS;
+import static org.pdfclown.jada.core.JadaConfig.OPTION__EXTERNAL_LINK_TARGET;
 import static org.pdfclown.jada.core.JadaConfig.OPTION__FILE_OPTIMIZATION_FILTER;
 import static org.pdfclown.jada.core.JadaConfig.OPTION__HELP;
 import static org.pdfclown.jada.core.JadaConfig.OPTION__HELP_EXTRA;
@@ -94,6 +95,7 @@ import org.pdfclown.common.util.io.Resource;
 import org.pdfclown.common.util.system.Clis.FileInclusionFilter;
 import org.pdfclown.common.util.system.Clis.ListIncrementalAdapter;
 import org.pdfclown.jada.core.JadaConfig.Attachment;
+import org.pdfclown.jada.core.JadaConfig.ExternalLinkTarget;
 import org.pdfclown.jada.core.event.MainProcessEvent;
 import org.pdfclown.jada.core.event.PostProcessEvent;
 import org.pdfclown.jada.core.internal.Internals;
@@ -670,6 +672,10 @@ public class Jada implements Doclet, JadaComponent {
                       }
                     });
               })
+          .add(OPTION__EXTERNAL_LINK_TARGET, List.of(Arrays.stream(ExternalLinkTarget.values())
+              .map(ExternalLinkTarget::toString)
+              .collect(joining("|", "(", ")"))),
+              $args -> config.setExternalLinkTarget(ExternalLinkTarget.valueOf($args.get(0))))
           .add(OPTION__FILE_OPTIMIZATION_FILTER, List.of("[+-]?<path-glob>(,<path-glob>)*"),
               $args -> parseListIncremental($args.get(0), identity(),
                   new ListIncrementalAdapter<String>() {
@@ -1034,6 +1040,20 @@ public class Jada implements Doclet, JadaComponent {
     post(new MainProcessEvent(this));
 
     scriptManager.run("onMainProcess");
+
+    if (config.getExternalLinkTarget() != ExternalLinkTarget.SELF) {
+      /*
+       * Apply non-self target to external links!
+       *
+       * This is useful to prevent the annoying browsing context nesting of external links pointing
+       * to framed pages. Such behavior has been mitigated by modern Javadoc (which has removed
+       * frame support since JDK 13), but still resurfaces in hosting services (like
+       * https://javadoc.io/) which wrap static Javadoc pages in their own frames.
+       */
+      config.addScriptInline("""
+          document.querySelectorAll("a.external-link").forEach(a => a.target = "%s");"""
+          .formatted(config.getExternalLinkTarget().getCode()));
+    }
   }
 
   private void notifyPostProcess() {
