@@ -970,28 +970,40 @@ public class JadaConfig extends SystemConfig implements JadaObject {
   }
 
   /**
-   * Adds a script attachment.
+   * Adds a script {@linkplain #getAttachments() attachment}.
    *
-   * @see #getAttachments() attachments
+   * @see #addScriptInline(String)
    */
   public JadaConfig addScriptAttachment(Attachment script) {
     addAttachment(script);
     addPageContent("head", """
         <script type="text/javascript" src="{@docRoot}/%s"></script>"""
+        .formatted(script.getTarget()));
+    return this;
+  }
+
+  /**
+   * Adds a script inside the page.
+   *
+   * @param script
+   *          Script content.
+   * @see #addScriptAttachment(Attachment)
+   */
+  public JadaConfig addScriptInline(String script) {
+    addPageContent("body", """
+        <script type="text/javascript">%s</script>"""
         .formatted(script));
     return this;
   }
 
   /**
-   * Adds a stylesheet attachment.
-   *
-   * @see #getAttachments() attachments
+   * Adds a stylesheet {@linkplain #getAttachments() attachment}.
    */
   public JadaConfig addStylesheetAttachment(Attachment stylesheet) {
     addAttachment(stylesheet);
     addPageContent("head", """
         <link rel="stylesheet" type="text/css" href="{@docRoot}/%s" title="Style">"""
-        .formatted(stylesheet));
+        .formatted(stylesheet.getTarget()));
     return this;
   }
 
