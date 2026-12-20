@@ -118,6 +118,15 @@
               <option>--uml-package-deps-exclude
                 +com.github.javaparser.ast*,com.sun.tools.*,io.github.classgraph,org.greenrobot.eventbus</option>
             </additionalOptions>
+
+            <dependencyLinks
+                combine.children="append">
+              <link>
+                <groupId>com.google.javascript</groupId>
+                <artifactId>closure-compiler</artifactId>
+                <url>https://javadoc.io/doc/com.google.javascript/closure-compiler/${closure-compiler.version}/</url>
+              </link>
+            </dependencyLinks>
           </configuration>
           <executions>
             <execution>
