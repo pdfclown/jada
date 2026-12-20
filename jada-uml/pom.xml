@@ -20,7 +20,7 @@
   <artifactId>jada-uml</artifactId>
 
   <name>${project.artifactId}</name>
-  <description>JadaUML is a Jada doclet extension to add UML diagrams to Javadoc</description>
+  <description>JadaUML is a Jada doclet extension that adds UML diagrams to Javadoc.</description>
   <url>${projectRootUrl}</url>
 
   <properties>

@@ -20,9 +20,9 @@
   <artifactId>jada-core</artifactId>
 
   <name>${project.artifactId}</name>
-  <description>Core component of Jada, an extensible Javadoc doclet combining an
-arbitrary doclet with multiple pre- and post-processors to transform its output in more
-flexible and convenient ways</description>
+  <description>Core component of Jada, an extensible Javadoc doclet combining an arbitrary doclet
+    with multiple pre- and post-processors to transform its output in more flexible and convenient
+    ways.</description>
   <url>${projectRootUrl}</url>
 
   <properties>

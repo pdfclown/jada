@@ -12,7 +12,7 @@
  */
 
 /**
- * Maven plugin for Jada doclet.
+ * Maven plugin for the Jada doclet.
  *
  * @author Stefano Chizzolini
  * @see org.pdfclown.jada.core.Jada

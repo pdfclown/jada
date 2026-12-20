@@ -2,7 +2,7 @@
 
 # JadaBuild
 
-*Build tools and resources for Jada doclet*
+*Build tools and resources for the Jada doclet*
 
 [![JDK Compatibility](https://img.shields.io/badge/Java-17-blue)](https://openjdk.org/projects/jdk/17/)
 [![maven](https://img.shields.io/maven-central/v/org.pdfclown/jada-build)](https://search.maven.org/artifact/org.pdfclown/jada-build/0.5.0/jar)

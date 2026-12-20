@@ -21,8 +21,9 @@
   <packaging>pom</packaging>
 
   <name>${project.artifactId}</name>
-  <description>Bill of Materials (complete set of Jada components). Jada is an extensible Javadoc
-doclet combining an arbitrary doclet with multiple pre- and post-processors to transform its output in more flexible and convenient ways.</description>
+  <description>Complete set of Jada components. Jada is an extensible Javadoc doclet combining an
+    arbitrary doclet with multiple pre- and post-processors to transform its output in more flexible
+    and convenient ways.</description>
   <url>${projectRootUrl}</url>
   <inceptionYear>2025</inceptionYear>
 
@@ -55,10 +56,6 @@ doclet combining an arbitrary doclet with multiple pre- and post-processors to t
     -->
     <copyrightHolder>Stefano Chizzolini and contributors</copyrightHolder>
     <projectUrlBasePath>github.com/pdfclown/jada</projectUrlBasePath>
-
-    <!--
-      CUSTOM PROPERTIES
-    -->
   </properties>
 
   <dependencyManagement>

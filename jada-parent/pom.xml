@@ -20,7 +20,7 @@
   <packaging>pom</packaging>
 
   <name>${project.artifactId}</name>
-  <description>Internal configuration for Jada doclet</description>
+  <description>Internal configuration for the Jada doclet.</description>
 
   <properties>
     <!--

@@ -20,7 +20,7 @@
   <packaging>pom</packaging>
 
   <name>${project.artifactId}</name>
-  <description>Test harness for the Jada doclet</description>
+  <description>Test harness for the Jada doclet.</description>
 
   <dependencies>
     <!--

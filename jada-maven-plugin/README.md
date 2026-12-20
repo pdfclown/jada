@@ -2,7 +2,7 @@
 
 # JadaMaven
 
-*Maven plugin for Javadoc processing on top of Jada doclet*
+*Maven plugin for Javadoc processing on top of the Jada doclet*
 
 [![JDK Compatibility](https://img.shields.io/badge/Java-17-blue)](https://openjdk.org/projects/jdk/17/)
 [![maven](https://img.shields.io/maven-central/v/org.pdfclown/jada-maven-plugin)](https://search.maven.org/artifact/org.pdfclown/jada-maven-plugin/0.5.0/jar)
