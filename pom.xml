@@ -54,6 +54,7 @@
     <!--
       OVERRIDDEN PROPERTIES
     -->
+    <build.jdk>21</build.jdk>
     <copyrightHolder>Stefano Chizzolini and contributors</copyrightHolder>
     <projectUrlBasePath>github.com/pdfclown/jada</projectUrlBasePath>
   </properties>
