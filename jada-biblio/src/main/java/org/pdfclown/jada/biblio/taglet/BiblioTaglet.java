@@ -19,17 +19,19 @@ import static org.apache.commons.lang3.StringUtils.isEmpty;
 import static org.apache.commons.lang3.StringUtils.join;
 import static org.apache.commons.lang3.StringUtils.split;
 import static org.pdfclown.common.util.Chars.SPACE;
-import static org.pdfclown.common.util.Exceptions.wrongArg;
 import static org.pdfclown.common.util.Strings.EMPTY;
+import static org.pdfclown.common.util.regex.Patterns.indexOfMatchFailure;
 
 import com.sun.source.doctree.DocTree;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.lang.model.element.Element;
 import jdk.javadoc.doclet.Doclet;
 import jdk.javadoc.doclet.DocletEnvironment;
 import org.jspecify.annotations.Nullable;
+import org.pdfclown.common.util.ArgumentFormatException;
 import org.pdfclown.common.util.annot.Initializer;
 import org.pdfclown.jada.biblio.BiblioConfig.BiblioEntry;
 import org.pdfclown.jada.biblio.BiblioExtension;
@@ -112,9 +114,9 @@ public abstract class BiblioTaglet extends MainTaglet {
         PATTERN_GROUP__REF_SECTIONS));
 
     static BiblioRef of(String value) {
-      var m = PATTERN.matcher(value);
+      Matcher m = PATTERN.matcher(value);
       if (!m.matches())
-        throw wrongArg("value", value, "Bibliographic reference INVALID");
+        throw new ArgumentFormatException(null, value, indexOfMatchFailure(m));
 
       return new BiblioRef(m.group(PATTERN_GROUP__REF_ID), m.group(PATTERN_GROUP__REF_PART),
           m.group(PATTERN_GROUP__REF_VERSION), requireNonNullElse(split(

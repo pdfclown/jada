@@ -40,7 +40,7 @@ import static java.util.Objects.requireNonNull;
 import static java.util.stream.Collectors.toCollection;
 import static org.apache.commons.lang3.StringUtils.trimToEmpty;
 import static org.pdfclown.common.util.Chars.DOT;
-import static org.pdfclown.common.util.Exceptions.wrongArg;
+import static org.pdfclown.common.util.Conditions.requireNotBlank;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -93,12 +93,8 @@ public class Reference extends UmlNode {
     private final String qualifiedName;
 
     private Side(String qualifiedName, @Nullable String cardinality, boolean nameFirst) {
-      qualifiedName = requireNonNull(qualifiedName, "`qualifiedName`")
-          .substring(0, indexOrLengthOf(qualifiedName, '<')).trim();
-      if (qualifiedName.isEmpty())
-        throw wrongArg("qualifiedName", qualifiedName, "INVALID (empty)");
-
-      this.qualifiedName = qualifiedName;
+      this.qualifiedName = requireNotBlank(requireNonNull(qualifiedName, "`qualifiedName`")
+          .substring(0, indexOrLengthOf(qualifiedName, '<')), "qualifiedName").trim();
       this.cardinality = trimToEmpty(cardinality);
       this.nameFirst = nameFirst;
     }
@@ -178,18 +174,10 @@ public class Reference extends UmlNode {
   private Reference(Side from, String type, Side to, Collection<@Nullable String> notes) {
     super(null);
 
-    requireNonNull(from, "`from`");
-    type = requireNonNull(type, "`type`").trim();
-    if (type.isEmpty())
-      throw wrongArg("type", type, "INVALID (empty)");
-
-    requireNonNull(to, "`to`");
-    requireNonNull(notes, "`notes`");
-
-    this.from = from;
-    this.type = type;
-    this.to = to;
-    this.notes = notes.stream()
+    this.from = requireNonNull(from, "`from`");
+    this.type = requireNotBlank(type, "type").trim();
+    this.to = requireNonNull(to, "`to`");
+    this.notes = requireNonNull(notes, "`notes`").stream()
         .filter(Objects::nonNull)
         .map(String::trim).filter($ -> !$.isEmpty())
         .collect(toCollection(LinkedHashSet::new));

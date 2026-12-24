@@ -224,9 +224,8 @@ public class JadaDebug extends Debug {
   private static Path checkJadaProjectDir(Path value) {
     var ret = requireNonNull(value, ARGNAME__JADA_PROJECT_DIR).normalize();
     if (!Files.isDirectory(ret.resolve("jada-core")))
-      throw wrongArg(ARGNAME__JADA_PROJECT_DIR, value, """
-          INVALID (should be the root directory of Jada project, containing subprojects like \
-          jada-core)""");
+      throw wrongArg(ARGNAME__JADA_PROJECT_DIR, value,
+          "should be the root directory of Jada project, containing subprojects like jada-core");
 
     return ret;
   }
@@ -237,9 +236,9 @@ public class JadaDebug extends Debug {
       ret = ret.resolve("target/reports/apidocs");
       if (!containsJavadocConfig(ret))
         throw wrongArg(ARGNAME__JAVADOC_TARGET_DIR, value, """
-            INVALID (should be the target directory of javadoc tool, where its configuration \
+            should be the target directory of javadoc tool, where its configuration \
             files ({} and {} or {}) are present -- run `mvn javadoc:javadoc -Ddebug` to generate \
-            them)""", textLiteral(FILENAME__OPTIONS), textLiteral(FILENAME__PACKAGES),
+            them""", textLiteral(FILENAME__OPTIONS), textLiteral(FILENAME__PACKAGES),
             textLiteral(FILENAME__ARGFILE));
     }
 
@@ -424,8 +423,7 @@ public class JadaDebug extends Debug {
     if (exists(ret))
       return ret;
 
-    throw wrongArg(ARGNAME__JAVADOC_TARGET_DIR, javadocTargetDir,
-        "INVALID (sources file ({} or {}) MISSING)",
+    throw wrongArg(ARGNAME__JAVADOC_TARGET_DIR, javadocTargetDir, "sources file ({} or {}) MISSING",
         textLiteral(FILENAME__PACKAGES), textLiteral(FILENAME__ARGFILE));
   }
 }

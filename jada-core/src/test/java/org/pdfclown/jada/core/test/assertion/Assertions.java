@@ -18,6 +18,7 @@ import static java.util.stream.Collectors.toList;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.pdfclown.common.build.test.Tests.testFrame;
+import static org.pdfclown.common.util.Conditions.requireElement;
 import static org.pdfclown.common.util.Exceptions.runtime;
 import static org.pdfclown.common.util.Exceptions.wrongArg;
 import static org.pdfclown.common.util.Exceptions.wrongState;
@@ -46,6 +47,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.pdfclown.common.build.test.assertion.TestEnvironment;
+import org.pdfclown.common.util.ElementNotFoundException;
 import org.pdfclown.common.util.system.Clis.Args;
 import org.pdfclown.jada.core.Jada;
 import org.pdfclown.jada.core.JadaConfig;
@@ -88,15 +90,11 @@ public final class Assertions {
       /**
        * Gets the argument group associated to the key.
        *
-       * @throws IllegalArgumentException
+       * @throws ElementNotFoundException
        *           if no registered group is associated to {@code key}.
        */
       public static List<String> get(String key) {
-        var ret = base.get(key);
-        if (ret == null)
-          throw wrongArg("key", key, "Argument group MISSING");
-
-        return ret;
+        return requireElement(base.get(key), key, "argument group");
       }
 
       /**
@@ -143,7 +141,7 @@ public final class Assertions {
       // Source path: pending assignment?
       else if (packageDir != null && packageDir.isEmpty()) {
         if (s.isEmpty())
-          throw wrongArg("s", s, "INVALID (packageDir cannot be assigned an empty value)");
+          throw wrongArg(null, s, "packageDir cannot be assigned an empty value");
 
         packageDir = s;
       }

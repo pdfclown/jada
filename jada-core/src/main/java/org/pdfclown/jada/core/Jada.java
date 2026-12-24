@@ -28,10 +28,12 @@ import static org.pdfclown.common.util.Chars.SEMICOLON;
 import static org.pdfclown.common.util.Chars.SPACE;
 import static org.pdfclown.common.util.Chars.SQUARE_BRACKET_CLOSE;
 import static org.pdfclown.common.util.Chars.SQUARE_BRACKET_OPEN;
+import static org.pdfclown.common.util.Conditions.requireElement;
 import static org.pdfclown.common.util.Exceptions.missing;
 import static org.pdfclown.common.util.Exceptions.runtime;
 import static org.pdfclown.common.util.Exceptions.unexpected;
 import static org.pdfclown.common.util.Exceptions.wrongArg;
+import static org.pdfclown.common.util.Exceptions.wrongArgOpt;
 import static org.pdfclown.common.util.Exceptions.wrongState;
 import static org.pdfclown.common.util.Objects.fqn;
 import static org.pdfclown.common.util.Objects.sqn;
@@ -73,7 +75,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 import javax.lang.model.SourceVersion;
@@ -88,7 +89,7 @@ import jdk.javadoc.doclet.Taglet;
 import org.greenrobot.eventbus.EventBus;
 import org.joor.Reflect;
 import org.jspecify.annotations.Nullable;
-import org.pdfclown.common.util.ArgumentException;
+import org.pdfclown.common.util.ElementNotFoundException;
 import org.pdfclown.common.util.annot.Initializer;
 import org.pdfclown.common.util.io.PathResource;
 import org.pdfclown.common.util.io.Resource;
@@ -295,7 +296,7 @@ public class Jada implements Doclet, JadaComponent {
           }
         };
       else
-        throw wrongArg("baseType", baseType, "Component type INVALID");
+        throw wrongArgOpt("baseType", baseType, null, Set.of(Doclet.class, JadaExtension.class));
     }
 
     private static <T> T newInstance(Class<?> baseType, Class<T> targetType) {
@@ -364,13 +365,12 @@ public class Jada implements Doclet, JadaComponent {
     /**
      * Gets the candidates associated to the type.
      *
-     * @throws ArgumentException
+     * @throws ElementNotFoundException
      *           if {@code type} is not among the candidate types.
      */
     @SuppressWarnings("unchecked")
     public <T> List<JadaCandidate<T>> get(Class<T> type) {
-      return Optional.ofNullable(((List<JadaCandidate<T>>) (Object) base.get(type)))
-          .orElseThrow(() -> wrongArg("type", type));
+      return requireElement(((List<JadaCandidate<T>>) (Object) base.get(type)), type);
     }
 
     /**
