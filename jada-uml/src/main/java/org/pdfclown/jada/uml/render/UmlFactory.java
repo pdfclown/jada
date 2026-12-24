@@ -468,7 +468,7 @@ public class UmlFactory {
       Type type, String separator) {
     Collection<Reference> references = new LinkedHashSet<>();
 
-    // Superclass reference.
+    // 1. Superclass (inheritance reference).
     TypeMirror superclassType = typeElement.getSuperclass();
     Element superclassElement = extension.getEnv().getTypeUtils().asElement(superclassType);
     while (superclassElement instanceof TypeElement
@@ -478,8 +478,8 @@ public class UmlFactory {
     }
     if (superclassElement instanceof TypeElement) {
       TypeName superclassName = typeNameVisitor.visit(superclassType);
-      if (!extension.getExtConfig().getExcludedTypeReferences()
-          .contains(superclassName.getQualifiedName())) {
+      if (!extension.getExtConfig().getExcludedTypeReferences().contains(
+          superclassName.getQualifiedName())) {
         references.add(new Reference(
             Reference.from(type.getName().getQualifiedName(separator), null),
             PUML_REF__EXTENDS,
@@ -490,11 +490,11 @@ public class UmlFactory {
       }
     }
 
-    // Implemented interfaces.
+    // 2. Implemented interfaces (realization references).
     typeElement.getInterfaces().forEach($interfaceType -> {
       TypeName interfaceName = typeNameVisitor.visit($interfaceType);
-      if (!extension.getExtConfig().getExcludedTypeReferences()
-          .contains(interfaceName.getQualifiedName())) {
+      if (!extension.getExtConfig().getExcludedTypeReferences().contains(
+          interfaceName.getQualifiedName())) {
         references.add(new Reference(
             Reference.from(type.getName().getQualifiedName(separator), null),
             interfaceReferenceTypeFrom(type),
@@ -506,11 +506,10 @@ public class UmlFactory {
       }
     });
 
-    // Add reference to containing class from inner classes.
+    // 3. Inner classes (containment references).
     ElementKind enclosingKind = requireNonNull(typeElement.getEnclosingElement()).getKind();
     if (enclosingKind.isClass() || enclosingKind.isInterface()) {
-      TypeName parentType =
-          typeNameVisitor.visit(typeElement.getEnclosingElement().asType());
+      TypeName parentType = typeNameVisitor.visit(typeElement.getEnclosingElement().asType());
       references.add(new Reference(
           Reference.from(parentType.getQualifiedName(separator), null),
           PUML_REF__ENCLOSES,
@@ -518,7 +517,30 @@ public class UmlFactory {
       // No check needed whether parent type lives in our namespace.
     }
 
-    // Add 'uses' reference by replacing visible getters/setters
+    // 4.1. Fields (association references).
+    typeElement.getEnclosedElements().stream()
+        .filter($ -> ElementKind.FIELD.equals($.getKind())
+            && /*
+                * NOTE: Static fields are suppressed because they often represent constants bloating
+                * the diagrams with very low significance
+                */ !$.getModifiers().contains(Modifier.STATIC))
+        .filter(VariableElement.class::isInstance).map(VariableElement.class::cast)
+        .filter($ -> extension.getExtConfig().getFieldConfig().includes(
+            visibilityOf($.getModifiers())))
+        .forEach($field -> {
+          String fieldName = $field.getSimpleName().toString();
+          TypeNameWithCardinality fieldType = typeNameWithCardinality.apply($field.asType());
+          if (namespace.contains(fieldType.typeName)) {
+            addReference(references, new Reference(
+                Reference.from(type.getName().getQualifiedName(separator), null),
+                PUML_REF__ASSOCIATES,
+                Reference.to(fieldType.typeName.getQualifiedName(separator), fieldType.cardinality),
+                fieldName));
+            type.removeChildren($ -> $ instanceof Field f && f.getName().equals(fieldName));
+          }
+        });
+
+    // 4.2. Properties (association references).
     typeElement.getEnclosedElements().stream()
         .filter($ -> ElementKind.METHOD.equals($.getKind()))
         .filter(ExecutableElement.class::isInstance).map(ExecutableElement.class::cast)
@@ -527,8 +549,8 @@ public class UmlFactory {
         .forEach($method -> {
           String propertyName = propertyName($method);
           if (propertyName != null) {
-            TypeNameWithCardinality returnType =
-                typeNameWithCardinality.apply(propertyType($method));
+            TypeNameWithCardinality returnType = typeNameWithCardinality.apply(
+                propertyType($method));
             if (namespace.contains(returnType.typeName)) {
               addReference(references, new Reference(
                   Reference.from(type.getName().getQualifiedName(separator), null),
@@ -536,8 +558,10 @@ public class UmlFactory {
                   Reference.to(returnType.typeName.getQualifiedName(separator),
                       returnType.cardinality),
                   propertyName));
-              type.removeChildren($ -> $ instanceof Method m
-                  && m.getName().equals($method.getSimpleName().toString()));
+              type.removeChildren($ -> ($ instanceof Method m
+                  && m.getName().equals($method.getSimpleName().toString()))
+                  || (/* Synthetic field from property methods */ $ instanceof Field f
+                      && f.getName().equals(propertyName)));
             }
           }
         });

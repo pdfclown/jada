@@ -36,7 +36,6 @@
 package org.pdfclown.jada.uml.render.model;
 
 import static java.util.Objects.requireNonNull;
-import static org.pdfclown.common.util.Chars.DOT;
 import static org.pdfclown.common.util.Chars.SLASH;
 import static org.pdfclown.common.util.Conditions.requireElement;
 import static org.pdfclown.common.util.Exceptions.missing;
@@ -105,7 +104,7 @@ public class Namespace extends UmlNode {
    * Gets whether this namespace contains the given type.
    */
   public boolean contains(@Nullable TypeName typeName) {
-    return typeName != null && typeName.getQualifiedName().startsWith(name + DOT);
+    return typeName != null && typeName.getPackageName().equals(name);
   }
 
   /**
