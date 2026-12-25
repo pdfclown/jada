@@ -112,10 +112,10 @@ public class JadaConfig extends SystemConfig implements JadaObject {
      *
      * @param groupName
      *          Group resource name, corresponding to the target folder (for example,
-     *          {@code  "MyExtension"} maps to {@code  "resources/MyExtension"} folder).
+     *          {@code "MyExtension"} maps to {@code "resource-files/MyExtension"} folder).
      */
     public static Attachment resource(Resource resource, String groupName) {
-      var basePath = Path.of("resources");
+      var basePath = Path.of("resource-files");
       return new Attachment(resource, groupName.isEmpty() ? basePath : basePath.resolve(groupName));
     }
 
