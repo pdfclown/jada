@@ -27,14 +27,17 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import javax.tools.Diagnostic.Kind;
 import org.apache.commons.lang3.function.Failable;
 import org.apache.commons.lang3.mutable.MutableInt;
-import org.jsoup.nodes.Document;
-import org.jsoup.nodes.Element;
 import org.pdfclown.common.util.annot.Initializer;
 import org.pdfclown.jada.core.Jada;
 import org.pdfclown.jada.core.JadaConfig;
@@ -42,7 +45,6 @@ import org.pdfclown.jada.core.JadaConfig.Attachment;
 import org.pdfclown.jada.core.JadaOperation;
 import org.pdfclown.jada.core.internal.JadaMessage;
 import org.pdfclown.jada.core.system.SystemConfig;
-import org.pdfclown.jada.core.util.html.Jsoups;
 
 /**
  * Post-process resource attach operation.
@@ -55,6 +57,11 @@ import org.pdfclown.jada.core.util.html.Jsoups;
  * @author Stefano Chizzolini
  */
 public class JadaResourceAttach implements JadaOperation<Void> {
+  private static final String JAVA_DIR_NAME_PREFIX = "java";
+
+  private static final Pattern PATTERN__JAVA_DIR_NAME =
+      Pattern.compile(JAVA_DIR_NAME_PREFIX + "(\\d+)");
+
   @SuppressWarnings("NotNullFieldNotInitialized")
   protected JadaConfig config;
 
@@ -115,7 +122,7 @@ public class JadaResourceAttach implements JadaOperation<Void> {
       return;
     }
 
-    String javaVersionDirName = "java" + detectJavaStylesheetVersion();
+    int jdk = Runtime.version().feature();
     for (Path sourceDir : sourceDirs) {
       /*
        * NOTE: `sourceLocation` is the representation of `sourceDir` qualified with its filesystem
@@ -124,54 +131,79 @@ public class JadaResourceAttach implements JadaOperation<Void> {
        *
        * sourceDir = "/org/pdfclown/common/build/conf/javadoc/jada/attach"
        *
-       * filessytem =
+       * fileSystem =
        * "/home/stechio/.m2/repository/org/pdfclown/pdfclown-common-build/0.2.1-SNAPSHOT/pdfclown-common-build-0.2.1-SNAPSHOT.jar"
        *
        * sourceLocation =
        * "/org/pdfclown/common/build/conf/javadoc/jada/attach@/home/stechio/.m2/repository/org/pdfclown/pdfclown-common-build/0.2.1-SNAPSHOT/pdfclown-common-build-0.2.1-SNAPSHOT.jar"
        */
       String sourceLocation = sourceDir.getFileSystem().toString();
-      sourceLocation = sourceDir + (sourceLocation.contains(File.separator) ? "@" + sourceLocation
-          : EMPTY);
+      sourceLocation = sourceDir
+          + (sourceLocation.contains(File.separator) ? "@" + sourceLocation : EMPTY);
       getLog().print(Kind.NOTE, this, JadaMessage.RESOURCES_ATTACHING, sourceLocation, targetRoot);
 
       var counter = new MutableInt();
-      Stream.of(
-          sourceDir.resolve("common"),
-          sourceDir.resolve(javaVersionDirName))
-          .filter($ -> {
-            if (Files.isDirectory($))
-              return true;
 
-            getLog().print(Kind.NOTE, this, JadaMessage.OBJECT_MISSING, P__RESOURCE_DIR, $);
-            return false;
-          })
-          .forEachOrdered($ -> {
-            try {
-              Files.walkFileTree($, EnumSet.of(FileVisitOption.FOLLOW_LINKS),
-                  Integer.MAX_VALUE,
-                  new java.nio.file.SimpleFileVisitor<>() {
-                    @Override
-                    public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
-                      copyFile(file, targetRoot.resolve(
-                          $.relativize(file).toString() /*
-                                                         * NOTE: Relativized path MUST be resolved
-                                                         * as string in order not to cause
-                                                         * `ProviderMismatchException`
-                                                         */), counter);
-                      return FileVisitResult.CONTINUE;
-                    }
-                  });
-            } catch (IOException ex) {
-              throw runtime(JadaMessage.RESOURCE_ATTACH_FAILED.toString(getConfig(), sourceDir,
-                  targetRoot), ex);
-            }
-          });
+      // 1. Common directory.
+      attachDirectory(sourceDir.resolve("common"), targetRoot, counter);
+      /*
+       * 2. JDK-specific directory.
+       *
+       * Finds the `javaXX` directory whose version is the closest to the runtime, at most equal to
+       * it; if missing, logs the expected version.
+       */
+      try (Stream<Path> stream = Files.list(sourceDir)) {
+        stream
+            .filter(Files::isDirectory)
+            .map($ -> {
+              Matcher m = PATTERN__JAVA_DIR_NAME.matcher($.getFileName().toString());
+              if (m.matches()) {
+                int version = Integer.parseInt(m.group(1));
+                return version >= 8 && version <= jdk ? Map.entry(version, $) : null;
+              }
+              return null;
+            })
+            .filter(Objects::nonNull)
+            .max(Comparator.comparingInt(Map.Entry::getKey))
+            .ifPresentOrElse($ -> attachDirectory($.getValue(), targetRoot, counter),
+                () -> attachDirectory(sourceDir.resolve(JAVA_DIR_NAME_PREFIX + jdk), targetRoot,
+                    counter));
+      } catch (IOException ex) {
+        throw runtime(JadaMessage.RESOURCE_ATTACH_FAILED.toString(getConfig(), sourceDir,
+            targetRoot), ex);
+      }
 
       getLog().print(Kind.NOTE, this, JadaMessage.RESOURCE_ATTACH_COPIED_SUMMARY, counter,
           sourceDir,
           targetRoot);
     }
+  }
+
+  private boolean attachDirectory(Path sourceDir, Path targetRoot, MutableInt counter) {
+    if (!Files.isDirectory(sourceDir)) {
+      getLog().print(Kind.NOTE, this, JadaMessage.OBJECT_MISSING, P__RESOURCE_DIR, sourceDir);
+      return false;
+    }
+
+    try {
+      Files.walkFileTree(sourceDir, EnumSet.of(FileVisitOption.FOLLOW_LINKS), Integer.MAX_VALUE,
+          new java.nio.file.SimpleFileVisitor<>() {
+            @Override
+            public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
+              copyFile(file, targetRoot.resolve(
+                  sourceDir.relativize(file).toString() /*
+                                                         * NOTE: Relativized path MUST be resolved
+                                                         * as string in order not to cause
+                                                         * `ProviderMismatchException`
+                                                         */), counter);
+              return FileVisitResult.CONTINUE;
+            }
+          });
+    } catch (IOException ex) {
+      throw runtime(JadaMessage.RESOURCE_ATTACH_FAILED.toString(getConfig(), sourceDir,
+          targetRoot), ex);
+    }
+    return true;
   }
 
   /**
@@ -189,42 +221,6 @@ public class JadaResourceAttach implements JadaOperation<Void> {
         targetRoot);
   }
 
-  /**
-   * Detects the actual version of the default stylesheet provided by the javadoc tool.
-   * <p>
-   * This is crucial to select a coherent set of resources.
-   * </p>
-   *
-   * @return {@code 0}, if the detection failed (unknown stylesheet version).
-   */
-  private int detectJavaStylesheetVersion() {
-    try {
-      String content = Files.readString(config.getOverviewOutputFile());
-      var ret = doDetectJavaStylesheetVersion(content);
-      if (ret > 0)
-        return ret;
-
-      /*
-       * NOTE: Missing detection on overview file may be caused either by an unknown stylesheet
-       * version or by placeholder overview file (that is, empty file containing a redirect to a
-       * package -- such collapse occurs if the project contains just a single package).
-       */
-      Document doc = Jsoups.parse(content);
-      Element redirectLink = doc.selectFirst("link[rel=canonical]");
-      // Empty overview with redirect to a package?
-      if (redirectLink != null) {
-        content = Files.readString(config.getOutputFile(redirectLink.attr("href"), EMPTY, null));
-        ret = doDetectJavaStylesheetVersion(content);
-      }
-      if (ret == 0) {
-        getLog().print(Kind.WARNING, this, JadaMessage.STYLESHEET_DETECT_FAILED);
-      }
-      return ret;
-    } catch (IOException ex) {
-      throw runtime(ex);
-    }
-  }
-
   private void doCopyFile(Runnable copier, String sourceFile, Path targetFile, MutableInt counter) {
     try {
       Files.createDirectories(targetFile.getParent());
@@ -236,18 +232,5 @@ public class JadaResourceAttach implements JadaOperation<Void> {
     counter.increment();
 
     getLog().print(Kind.NOTE, this, JadaMessage.RESOURCE_ATTACH_COPIED, sourceFile, targetFile);
-  }
-
-  /**
-   * @implNote Currently there are two modern versions of the default stylesheet (11 and 17),
-   *           denoted by a change in the CSS class naming convention (from camel to kebab case).
-   */
-  private int doDetectJavaStylesheetVersion(String content) {
-    if (content.indexOf("legalCopy") > 0)
-      return 11;
-    else if (content.indexOf("legal-copy") > 0)
-      return 17;
-    else
-      return 0;
   }
 }
