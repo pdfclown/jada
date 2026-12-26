@@ -75,17 +75,7 @@ final class ClassDiagramFile extends DiagramFile {
         logMissingNode(Kind.WARNING, docFile, "`hr`", "NOT PLACED", config);
         return null;
       }
-      e.before(getImageTag());
-
-      /*
-       * NOTE: The original `pre` node selector has changed to support Javadoc 17+ which dropped it.
-       */
-      if ((e = e.nextElementSibling()) == null) {
-        logMissingNode(Kind.WARNING, docFile, "next to `hr`", "white-space styling NOT APPLIED",
-            config);
-        return doc;
-      }
-      e.attr("style", "white-space:pre-wrap;");
+      e.after(getImageTag());
 
       /*
        * NOTE: The original `div` node selector has changed to support Javadoc 17+ which replaced it
