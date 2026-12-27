@@ -99,7 +99,7 @@ public class Field extends TypeMember {
   // SourceName: isEnumType
   private boolean isEnumConst() {
     return isStatic()
-        && getParent().getClassfication().equals(ENUM)
+        && getParent().getClassification().equals(ENUM)
         && getType().equals(getParent().getName());
   }
 }

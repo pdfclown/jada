@@ -39,6 +39,7 @@ import static java.util.Objects.requireNonNull;
 import static java.util.stream.Collectors.toCollection;
 import static java.util.stream.Collectors.toList;
 import static javax.lang.model.element.ElementKind.ENUM;
+import static org.pdfclown.common.util.function.Functions.toOrNull;
 import static org.pdfclown.jada.uml.render.UmlPostProcessors.propertiesAsFields;
 import static org.pdfclown.jada.uml.util.Plantumls.PUML_NS_SEPARATOR;
 import static org.pdfclown.jada.uml.util.Plantumls.PUML_REF__ASSOCIATES;
@@ -128,7 +129,7 @@ public class UmlFactory {
 
   // SourceName: interfaceRefTypeFrom
   private static String interfaceReferenceTypeFrom(Type type) {
-    return Type.Classification.INTERFACE.equals(type.getClassfication())
+    return Type.Classification.INTERFACE.equals(type.getClassification())
         ? PUML_REF__EXTENDS
         : PUML_REF__IMPLEMENTS;
   }
@@ -410,10 +411,10 @@ public class UmlFactory {
   }
 
   Namespace packageOf(TypeElement typeElement) {
-    final ModuleElement module = extension.getEnv().getElementUtils().getModuleOf(typeElement);
-    return new Namespace(null, extension.getEnv().getElementUtils().getPackageOf(typeElement)
-        .getQualifiedName().toString(),
-        module != null ? module.getQualifiedName().toString() : null);
+    var elements = extension.getEnv().getElementUtils();
+    return new Namespace(null,
+        elements.getPackageOf(typeElement).getQualifiedName().toString(),
+        toOrNull(elements.getModuleOf(typeElement), $ -> $.getQualifiedName().toString()));
   }
 
   private void addForeignType(@Nullable Map<String, Collection<Type>> foreignTypes,
@@ -427,8 +428,8 @@ public class UmlFactory {
     }
   }
 
-  private Type createAndPopulateType(@Nullable Namespace containingPackage, TypeElement type) {
-    return populateType(createType(containingPackage, type), type);
+  private Type createAndPopulateType(@Nullable Namespace namespace, TypeElement type) {
+    return populateType(createType(namespace, type), type);
   }
 
   private ParameterList createParameters(List<? extends VariableElement> params) {
@@ -448,19 +449,15 @@ public class UmlFactory {
   /**
    * Creates an 'empty' type (that is, without any fields, constructors or methods).
    *
-   * @param containingPackage
-   *          The containing package of the type (optional, will be obtained from typeElement if
+   * @param namespace
+   *          Package containing the type (optional, will be obtained from typeElement if
    *          {@code null}).
    * @param type
-   *          The type element to create a Type object for.
+   *          Corresponding type element.
    */
-  private Type createType(@Nullable Namespace containingPackage, TypeElement type) {
-    if (containingPackage == null) {
-      containingPackage = packageOf(type);
-    }
-    requireNonNull(type, "`type`");
-    return new Type(containingPackage, typeClassificationOf(type),
-        typeNameVisitor.visit(type.asType()));
+  private Type createType(@Nullable Namespace namespace, TypeElement type) {
+    return new Type(namespace != null ? namespace : packageOf(type),
+        typeClassificationOf(type), typeNameVisitor.visit(type.asType()));
   }
 
   private Collection<Reference> findPackageReferences(
@@ -658,7 +655,7 @@ public class UmlFactory {
        *
        * NOTE: No sorting (the original order is semantically relevant).
        */
-      if (Type.Classification.ENUM.equals(type.getClassfication())) {
+      if (Type.Classification.ENUM.equals(type.getClassification())) {
         staticFieldStream = enclosedElements.stream()
             .filter($ -> ElementKind.ENUM_CONSTANT.equals($.getKind()));
       }

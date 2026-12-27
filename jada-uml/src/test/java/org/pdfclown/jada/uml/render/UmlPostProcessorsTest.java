@@ -74,7 +74,7 @@ public class UmlPostProcessorsTest extends BaseTest {
     UmlPostProcessors.propertiesAsFields(emptyType);
 
     assertThat(emptyType.getPackageName(), equalTo(""));
-    assertThat(emptyType.getClassfication(), is(Classification.CLASS));
+    assertThat(emptyType.getClassification(), is(Classification.CLASS));
     assertThat(emptyType.getName(), equalTo(typeName("EmptyType")));
     assertThat(emptyType.getChildren(), is(empty()));
   }

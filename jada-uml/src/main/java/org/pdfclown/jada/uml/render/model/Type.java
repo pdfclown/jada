@@ -36,15 +36,14 @@
 package org.pdfclown.jada.uml.render.model;
 
 import static java.util.Objects.requireNonNull;
-import static org.pdfclown.common.util.Chars.DOT;
 import static org.pdfclown.common.util.Chars.SLASH;
 import static org.pdfclown.common.util.Chars.SPACE;
 import static org.pdfclown.common.util.Chars.UNDERSCORE;
+import static org.pdfclown.common.util.Conditions.requireEqual;
 import static org.pdfclown.common.util.Exceptions.missing;
 import static org.pdfclown.common.util.Strings.lcase;
 
 import java.io.IOException;
-import java.util.Collection;
 import javax.lang.model.element.ModuleElement;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.util.Elements;
@@ -81,7 +80,7 @@ public class Type extends UmlNode {
     }
   }
 
-  private final Classification classfication;
+  private final Classification classification;
   private TypeName name;
   // SourceName: packageNamespace
   private final Namespace namespace;
@@ -93,23 +92,13 @@ public class Type extends UmlNode {
 
   @SuppressWarnings("this-escape")
   public Type(Namespace namespace, Classification classification, TypeName name) {
-    this(namespace, classification, name, false, false, null);
-  }
-
-  @SuppressWarnings("this-escape")
-  private Type(Namespace namespace, Classification classification, TypeName name,
-      boolean deprecated, boolean packageNameInclusive,
-      @Nullable Collection<? extends UmlNode> children) {
     super(namespace);
 
     this.namespace = requireNonNull(namespace, "`namespace`");
-    this.classfication = requireNonNull(classification, "`classification`");
+    this.classification = requireNonNull(classification, "`classification`");
     this.name = requireNonNull(name, "`name`");
-    this.deprecated = deprecated;
-    this.packageNameInclusive = packageNameInclusive;
-    if (children != null) {
-      children.forEach(this::addChild);
-    }
+
+    requireEqual(this.namespace.getName(), this.name.getPackageName(), "namespace");
   }
 
   /**
@@ -156,8 +145,8 @@ public class Type extends UmlNode {
         && this.name.equals(that.name));
   }
 
-  public Classification getClassfication() {
-    return classfication;
+  public Classification getClassification() {
+    return classification;
   }
 
   // SourceName: getModulename
@@ -222,7 +211,7 @@ public class Type extends UmlNode {
 
   @Override
   public IndentWriter writeChildrenTo(IndentWriter out) throws IOException {
-    if (!getChildren().isEmpty() && !Classification.ANNOTATION.equals(classfication)) {
+    if (!getChildren().isEmpty() && !Classification.ANNOTATION.equals(classification)) {
       out.append('{').nl();
       super.writeChildrenTo(out.withIndent());
       out.append('}');
@@ -232,7 +221,7 @@ public class Type extends UmlNode {
 
   @Override
   public IndentWriter writeTo(IndentWriter out) throws IOException {
-    out.append(classfication.toUml()).space();
+    out.append(classification.toUml()).space();
     writeNameTo(out).space();
     if (deprecated) {
       out.append("<<deprecated>>").space();
@@ -243,21 +232,6 @@ public class Type extends UmlNode {
     return out;
   }
 
-  /*
-   * TODO: this method sounds redundant (name should always be qualified by its package, and its
-   * local name should always correspond to simpleName): verify why upstream implementation needed
-   * it.
-   */
-  String getPackageLocalName() {
-    return isPackageLocalNamed()
-        ? name.getQualifiedName().substring(namespace.getName().length() + 1)
-        : name.getSimpleName();
-  }
-
-  boolean isPackageLocalNamed() {
-    return name.getQualifiedName().startsWith(namespace.getName() + DOT);
-  }
-
   private Link link() {
     if (link == null) {
       link = Link.forType(this);
@@ -266,9 +240,9 @@ public class Type extends UmlNode {
   }
 
   private IndentWriter writeNameTo(IndentWriter out) throws IOException {
-    if (packageNameInclusive && isPackageLocalNamed()) {
-      out.append("\"<size:14>").append(getPackageLocalName())
-          .append("\\n<size:10>").append(namespace.getName())
+    if (packageNameInclusive && !getPackageName().isEmpty()) {
+      out.append("\"<size:14>").append(name.getEnclosedName())
+          .append("\\n<size:10>").append(getPackageName())
           .append("\" as ");
     }
 
