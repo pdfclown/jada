@@ -12,10 +12,7 @@
  */
 package org.pdfclown.jada.core.util;
 
-import static org.pdfclown.common.util.Chars.DOT;
-import static org.pdfclown.common.util.Exceptions.wrongArg;
 import static org.pdfclown.common.util.Objects.subTypes;
-import static org.pdfclown.common.util.Objects.textLiteral;
 import static org.pdfclown.common.util.Objects.xcast;
 
 import io.github.classgraph.ClassGraph;
@@ -54,21 +51,6 @@ public final class Objects {
     return subTypes(type, types())
         .filter($ -> !Modifier.isAbstract($.getModifiers()))
         .map($ -> xcast($) /* WARN: DO NOT convert to `Objects::xcast` (malfunction hazard!) */);
-  }
-
-  /**
-   * Gets the simply qualified class name from a fully qualified one.
-   *
-   * @throws IllegalArgumentException
-   *           if {@code packageName} is incompatible with {@code fqn}.
-   */
-  public static String sqnd(String fqn, String packageName) {
-    if (packageName.isEmpty())
-      return fqn;
-    else if (fqn.startsWith(packageName) && fqn.charAt(packageName.length()) == DOT)
-      return fqn.substring(packageName.length() + 1);
-    else
-      throw wrongArg("packageName", packageName, "incompatible with `fqn` ({})", textLiteral(fqn));
   }
 
   /**
