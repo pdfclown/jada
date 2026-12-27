@@ -1,3 +1,34 @@
+## v0.6.0 (2026-12-27)
+
+### BREAKING CHANGE
+
+- `Objects::sqnd` removed from public API
+- resource directory changed from `resources` to `resource-files` (JDK convention since version 22)
+
+### Feat
+
+- **core**:
+  - add inline script injection
+  - use `_top` as default target of external Javadoc links
+
+### Fix
+
+- **core**:
+  - improve `Objects::sqnd`
+  - reimplement resource directory selection (`JadaResourceAttach`)
+  - use `resource-files` as javadoc resource directory
+- **uml**:
+  - fix package diagram references
+  - fix postprocess insertion of class diagrams
+
+### Refactor
+
+- **core**:
+  - internalize `Objects::sqnd`
+- **uml**:
+  - consolidate `Type`
+- improve exception handling
+
 ## v0.5.0 (2026-12-15)
 
 ### BREAKING CHANGE
