@@ -1,4 +1,4 @@
-@import url("resources/styles/custom.css");
+@import url("resource-files/styles/custom.css");
 
 h1.title:not([title]):only-child {
   background-size: 300px;
