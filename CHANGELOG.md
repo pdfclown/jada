@@ -56,8 +56,8 @@
 ### Fix
 
 - **deps**:
-  - bump net.sourceforge.plantuml:plantuml-asl from 1.2026.2 to 1.2026.6 (#16)
   - bump net.sourceforge.plantuml:plantuml-asl from 1.2026.6 to 1.2026.10 (#24)
+  - bump net.sourceforge.plantuml:plantuml-asl from 1.2026.2 to 1.2026.6 (#16)
   - bump org.pdfclown:pdfclown-common-base from 0.7.0 to 0.8.0
   - bump org.pdfclown:pdfclown-common-base to 0.10.0
   - bump testcontainers.version from 1.21.4 to 2.0.5
@@ -102,8 +102,8 @@
 
 - **deps**:
   - bump net.sourceforge.plantuml:plantuml-asl from 1.2025.10 to 1.2026.2 (#12)
-  - bump org.pdfclown:pdfclown-common-base from 0.5.0 to 0.6.0
   - bump org.pdfclown:pdfclown-common-base from 0.6.0 to 0.7.0
+  - bump org.pdfclown:pdfclown-common-base from 0.5.0 to 0.6.0
 - **uml**:
   - reconcile codebase with upstream project (commit 43cd08a)
   - reconcile codebase with upstream project (commit 9bd5908)
@@ -161,8 +161,8 @@
 ### Fix
 
 - **deps**:
-  - bump org.pdfclown:pdfclown-common-base from 0.2.2 to 0.3.0 (#7)
   - bump org.pdfclown:pdfclown-common-base from 0.3.0 to 0.4.0 (#8)
+  - bump org.pdfclown:pdfclown-common-base from 0.2.2 to 0.3.0 (#7)
 
 ### Refactor
 
